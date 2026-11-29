@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/cfb@1.2.2/cfb.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
@@ -218,7 +219,7 @@
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <span class="w-5 h-5 rounded-md bg-violet-50 text-violet-700 text-xs font-bold flex items-center justify-center">3</span>
-              찬양 및 가사 <span class="text-[11px] font-normal text-slate-400">(PPT 전용 · 빈 줄로 슬라이드 분할)</span>
+              찬양 및 가사 <span class="text-[11px] font-normal text-slate-400">(PPT 전용 · 빈 줄 + <span id="lyrics-split-info">폰트 크기 기준 자동 분할</span>)</span>
             </h2>
             <button id="btn-add-song" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold flex items-center gap-1 transition">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> 곡 추가
@@ -253,14 +254,14 @@
               <i data-lucide="file-up" class="w-4 h-4 text-indigo-600"></i>
               기존 양식 파일 업로드 (y)
             </h2>
-            <span class="text-[11px] text-slate-400">.pptx · .docx · .hwpx 지원</span>
+            <span class="text-[11px] text-slate-400">.pptx · .docx · .hwpx · .hwp 지원</span>
           </div>
           <p class="text-xs text-slate-500 leading-relaxed">
             교회에서 사용 중인 기존 문서를 올리면 내부 XML 텍스트 블록을 자동 분석합니다. <code class="px-1 py-0.5 bg-slate-100 rounded text-indigo-700">{{설교제목}}</code> 같은 태그가 있으면 즉시 연결되고, 일반 완성본 문서라도 아래에서 어느 자리에 무엇을 넣을지 지정할 수 있습니다.
           </p>
 
           <label id="template-dropzone" class="block border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/70 hover:bg-indigo-50/30">
-            <input id="inp-template-file" type="file" accept=".pptx,.docx,.hwpx" class="hidden" />
+            <input id="inp-template-file" type="file" accept=".pptx,.docx,.hwpx,.hwp" class="hidden" />
             <div class="flex flex-col items-center gap-1.5">
               <i data-lucide="upload-cloud" class="w-6 h-6 text-indigo-600"></i>
               <span class="text-xs font-semibold text-slate-700">클릭하거나 파일을 끌어다 놓으세요</span>
@@ -636,7 +637,8 @@
         templates: {
           pptx: null, // { name, buffer, blocks: [{id, path, index, originalText, mappedField}] }
           docx: null,
-          hwpx: null
+          hwpx: null,
+          hwp: null
         },
         activeMapperExt: null
       },
@@ -947,17 +949,167 @@
     // =========================================================================
     // 5. TEMPLATE PARSER (y): Inspect .pptx / .docx / .hwpx XML Text Blocks
     // =========================================================================
+    async function inflateRawBytes(bytes) {
+      if (typeof DecompressionStream !== "undefined") {
+        const ds = new DecompressionStream("deflate-raw");
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const out = await new Response(ds.readable).arrayBuffer();
+        return new Uint8Array(out);
+      }
+      throw new Error("이 브라우저는 deflate-raw 압축 해제를 지원하지 않습니다.");
+    }
+
+    function decodeHwpParaText(bytes, start, length) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset + start, length);
+      const extControls = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+      let out = "";
+      let pos = 0;
+      const totalChars = Math.floor(length / 2);
+      while (pos < totalChars) {
+        const code = view.getUint16(pos * 2, true);
+        if (extControls.has(code)) {
+          pos += 8; // 8 WCHARs (16 bytes) inline/extended control
+          continue;
+        }
+        if (code === 0) {
+          pos += 1;
+          continue;
+        }
+        if (code === 10 || code === 13) {
+          out += "\n";
+        } else if (code === 24) {
+          out += "-";
+        } else if (code === 30 || code === 31) {
+          out += " ";
+        } else if (code >= 32) {
+          out += String.fromCharCode(code);
+        }
+        pos += 1;
+      }
+      return out.replace(/\s+\n/g, "\n").trim();
+    }
+
+    function extractHwpSectionParagraphs(sectionBytes) {
+      const view = new DataView(sectionBytes.buffer, sectionBytes.byteOffset, sectionBytes.byteLength);
+      const paras = [];
+      let offset = 0;
+      while (offset + 4 <= sectionBytes.byteLength) {
+        const header = view.getUint32(offset, true);
+        offset += 4;
+        const tagId = header & 0x3FF;
+        let size = (header >>> 20) & 0xFFF;
+        if (size === 0xFFF) {
+          if (offset + 4 > sectionBytes.byteLength) break;
+          size = view.getUint32(offset, true);
+          offset += 4;
+        }
+        if (offset + size > sectionBytes.byteLength) break;
+        if (tagId === 67 && size > 0) { // HWPTAG_PARA_TEXT
+          const text = decodeHwpParaText(sectionBytes, offset, size);
+          if (text) paras.push(text);
+        }
+        offset += size;
+      }
+      return paras;
+    }
+
+    async function parseHwp5Buffer(buffer) {
+      if (typeof CFB === "undefined") {
+        throw new Error("HWP 분석 라이브러리(CFB)가 아직 로드되지 않았습니다.");
+      }
+      const cfb = CFB.read(new Uint8Array(buffer), { type: "array" });
+      const headerEntry = CFB.find(cfb, "/FileHeader");
+      if (!headerEntry || !headerEntry.content) {
+        throw new Error("HWP 5.0 형식이 아닙니다. 한글에서 .hwpx 또는 최신 .hwp로 다시 저장해 주세요.");
+      }
+      const hBytes = new Uint8Array(headerEntry.content);
+      const sig = new TextDecoder("ascii").decode(hBytes.slice(0, 17));
+      if (!sig.startsWith("HWP Document File")) {
+        throw new Error("지원하지 않는 HWP 파일 헤더입니다.");
+      }
+      const flags = new DataView(hBytes.buffer, hBytes.byteOffset, hBytes.byteLength).getUint32(36, true);
+      const isCompressed = (flags & 1) !== 0;
+      const isEncrypted = (flags & 2) !== 0;
+      if (isEncrypted) {
+        throw new Error("암호가 설정된 .hwp 파일은 읽을 수 없습니다. 한글에서 암호를 해제하거나 .hwpx로 저장해 주세요.");
+      }
+
+      const blocks = [];
+      const sectionPaths = cfb.FullPaths
+        .filter((p) => /BodyText\/Section\d+$/i.test(p))
+        .sort((a, b) => parseInt(a.match(/\d+$/)[0], 10) - parseInt(b.match(/\d+$/)[0], 10));
+
+      for (const secPath of sectionPaths) {
+        const entry = CFB.find(cfb, secPath);
+        if (!entry || !entry.content) continue;
+        try {
+          const rawBytes = new Uint8Array(entry.content);
+          const secBytes = isCompressed ? await inflateRawBytes(rawBytes) : rawBytes;
+          const secName = secPath.split("/").pop();
+          const paras = extractHwpSectionParagraphs(secBytes);
+          paras.forEach((txt, idx) => {
+            blocks.push({
+              id: `${secPath}#${idx}`,
+              location: `${secName} · 문단 ${idx + 1}`,
+              path: secPath,
+              index: idx,
+              originalText: txt,
+              mappedField: detectPlaceholderTag(txt)
+            });
+          });
+        } catch (_secErr) {
+          // Fallback to PrvText below if section decompression fails
+        }
+      }
+
+      // Fallback: PrvText (uncompressed UTF-16LE preview text)
+      if (!blocks.length) {
+        const prvEntry = CFB.find(cfb, "/PrvText");
+        if (prvEntry && prvEntry.content) {
+          const prvBytes = new Uint8Array(prvEntry.content);
+          const prvText = new TextDecoder("utf-16le").decode(prvBytes).replace(/\u0000/g, "");
+          prvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line, idx) => {
+            blocks.push({
+              id: `PrvText#${idx}`,
+              location: `미리보기 · 줄 ${idx + 1}`,
+              path: "PrvText",
+              index: idx,
+              originalText: line,
+              mappedField: detectPlaceholderTag(line)
+            });
+          });
+        }
+      }
+
+      return blocks;
+    }
+
     async function handleTemplateUpload(file) {
       const ext = file.name.split(".").pop().toLowerCase();
-      if (!["pptx", "docx", "hwpx"].includes(ext)) {
-        showToast(".pptx, .docx, .hwpx 파일만 업로드할 수 있습니다.", "error");
+      if (!["pptx", "docx", "hwpx", "hwp"].includes(ext)) {
+        showToast(".pptx, .docx, .hwpx, .hwp 파일만 업로드할 수 있습니다.", "error");
         return;
       }
 
       try {
         const buffer = await file.arrayBuffer();
-        const zip = await JSZip.loadAsync(buffer);
         const blocks = [];
+
+        if (ext === "hwp") {
+          const hwpBlocks = await parseHwp5Buffer(buffer);
+          blocks.push(...hwpBlocks);
+          state.y.templates.hwp = { name: file.name, buffer, blocks };
+          state.y.activeMapperExt = "hwp";
+          renderUploadedTemplates();
+          renderMapperPanel();
+          updateFormulaSummary();
+          showToast(`${file.name} (HWP 5.0) 분석 완료! 문단 ${blocks.length}개를 감지했습니다. 출력 시 .hwpx로 저장됩니다.`, "success");
+          return;
+        }
+
+        const zip = await JSZip.loadAsync(buffer);
 
         if (ext === "pptx") {
           const slidePaths = Object.keys(zip.files)
@@ -1091,9 +1243,44 @@
     // =========================================================================
     // 6. SLIDE DECK MODEL (Derived from x and y)
     // =========================================================================
+    function computeSlideTextCapacity() {
+      const fontSize = Math.max(12, Number(state.y.fontSize) || 26);
+      const boxYRatio = Math.min(0.6, Math.max(0.1, (Number(state.y.boxY) || 28) / 100));
+      const boxWRatio = Math.min(0.96, Math.max(0.4, (Number(state.y.boxW) || 84) / 100));
+      // 16:9 slide = 10in x 5.625in (720pt x 405pt)
+      const availHeightPt = Math.max(110, (5.625 * (1 - boxYRatio) - 0.55) * 72);
+      const lineHeightPt = fontSize * 1.45;
+      const maxLinesPerSlide = Math.max(2, Math.floor(availHeightPt / lineHeightPt));
+      const availWidthPt = boxWRatio * 720;
+      const fitCharsByWidth = Math.max(8, Math.floor(availWidthPt / (fontSize * 1.05)));
+      const effectiveMaxChars = Math.min(state.y.eojeolMaxChars, fitCharsByWidth);
+      return { maxLinesPerSlide, effectiveMaxChars };
+    }
+
+    function splitLinesBalanced(lines, maxLines) {
+      if (lines.length <= maxLines) return [lines];
+      const numChunks = Math.ceil(lines.length / maxLines);
+      const baseSize = Math.floor(lines.length / numChunks);
+      const remainder = lines.length % numChunks;
+      const chunks = [];
+      let cursor = 0;
+      for (let i = 0; i < numChunks; i++) {
+        const size = baseSize + (i < remainder ? 1 : 0);
+        chunks.push(lines.slice(cursor, cursor + size));
+        cursor += size;
+      }
+      return chunks;
+    }
+
     function buildSlideDeck() {
       const slides = [];
-      const maxChars = state.y.eojeolMaxChars;
+      const { maxLinesPerSlide, effectiveMaxChars } = computeSlideTextCapacity();
+      const maxChars = effectiveMaxChars;
+
+      const splitInfoEl = document.getElementById("lyrics-split-info");
+      if (splitInfoEl) {
+        splitInfoEl.textContent = `${state.y.fontSize}pt 기준 최대 ${maxLinesPerSlide}줄 자동 분할`;
+      }
 
       // 1. Cover Slide
       slides.push({
@@ -1104,7 +1291,7 @@
         isTitleSlide: true
       });
 
-      // 2. Praise Songs (split by blank lines into verses/choruses)
+      // 2. Praise Songs (blank lines + auto-split by font size / slide box height)
       state.x.songs.forEach((song, sIdx) => {
         const blocks = (song.lyrics || "").split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
         if (!blocks.length) {
@@ -1115,12 +1302,18 @@
             body: ""
           });
         } else {
-          blocks.forEach((blk, bIdx) => {
-            slides.push({
-              kind: `찬양 ${sIdx + 1}-${bIdx + 1}`,
-              kicker: `찬양 · ${song.title || "제목 없음"}`,
-              title: "",
-              body: wrapKoreanByEojeol(blk, maxChars)
+          let partNum = 1;
+          blocks.forEach((blk) => {
+            const wrapped = wrapKoreanByEojeol(blk, maxChars);
+            const lines = wrapped.split("\n").filter((l) => l.trim().length > 0);
+            const chunks = splitLinesBalanced(lines, maxLinesPerSlide);
+            chunks.forEach((chunkLines) => {
+              slides.push({
+                kind: `찬양 ${sIdx + 1}-${partNum++}`,
+                kicker: `찬양 · ${song.title || "제목 없음"}`,
+                title: "",
+                body: chunkLines.join("\n")
+              });
             });
           });
         }
@@ -1530,22 +1723,33 @@
         return lines.map((line) => `<hp:p id="${pid++}" paraPrIDRef="0" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${charPr}"><hp:t>${escapeXml(line)}</hp:t></hp:run></hp:p>`).join("");
       };
 
-      const sectionParas = [
-        hpP(`${state.x.church} — 청년부 주일예배 주보`, 1),
-        hpP(formatKoreanDate(state.x.date), 0),
-        hpP("", 0),
-        hpP("■ 예배 순서 및 담당자", 1),
-        hpP(`• 대표기도: ${state.x.prayer}`, 0),
-        hpP(`• 성경봉독: ${state.x.scriptureRef}`, 0),
-        hpP(`• 설교제목: ${state.x.sermonTitle}`, 0),
-        hpP(`• 설교자: ${state.x.preacher}`, 0),
-        hpP("", 0),
-        hpP(`■ 오늘의 말씀 (${state.x.scriptureRef})`, 1),
-        ...state.x.scriptureVerses.map((v) => hpP(`${v.verse}. ${wrapKoreanByEojeol(v.text, 34)}`, 0)),
-        hpP("", 0),
-        hpP("■ 청년부 광고 및 소식", 1),
-        ...state.x.notices.map((n, i) => hpP(`${i + 1}. ${n.title} — ${n.body}`, 0))
-      ].join("\n");
+      let sectionParas = "";
+      if (state.y.templates.hwp && state.y.templates.hwp.blocks.length) {
+        const fieldMap = getFieldValuesMap();
+        sectionParas = state.y.templates.hwp.blocks
+          .map((blk) => {
+            const val = blk.mappedField ? (fieldMap[blk.mappedField] ?? "") : blk.originalText;
+            return hpP(val, 0);
+          })
+          .join("\n");
+      } else {
+        sectionParas = [
+          hpP(`${state.x.church} — 청년부 주일예배 주보`, 1),
+          hpP(formatKoreanDate(state.x.date), 0),
+          hpP("", 0),
+          hpP("■ 예배 순서 및 담당자", 1),
+          hpP(`• 대표기도: ${state.x.prayer}`, 0),
+          hpP(`• 성경봉독: ${state.x.scriptureRef}`, 0),
+          hpP(`• 설교제목: ${state.x.sermonTitle}`, 0),
+          hpP(`• 설교자: ${state.x.preacher}`, 0),
+          hpP("", 0),
+          hpP(`■ 오늘의 말씀 (${state.x.scriptureRef})`, 1),
+          ...state.x.scriptureVerses.map((v) => hpP(`${v.verse}. ${wrapKoreanByEojeol(v.text, 34)}`, 0)),
+          hpP("", 0),
+          hpP("■ 청년부 광고 및 소식", 1),
+          ...state.x.notices.map((n, i) => hpP(`${i + 1}. ${n.title} — ${n.body}`, 0))
+        ].join("\n");
+      }
 
       zip.file("Contents/section0.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <hs:sec xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph" xmlns:hc="http://www.hancom.co.kr/hwpml/2011/core">
@@ -1642,7 +1846,7 @@
 
     function renderUploadedTemplates() {
       const wrap = document.getElementById("uploaded-templates-list");
-      const items = ["pptx", "docx", "hwpx"].filter((ext) => state.y.templates[ext]);
+      const items = ["pptx", "docx", "hwpx", "hwp"].filter((ext) => state.y.templates[ext]);
       if (!items.length) {
         wrap.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-1">현재 업로드된 양식 없음 (기본 내장 양식 사용 중)</div>`;
         return;
@@ -1655,7 +1859,7 @@
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${active ? "border-indigo-400 bg-indigo-50/50" : "border-slate-200 bg-white"}">
             <button type="button" data-select-tpl="${ext}" class="flex-1 text-left min-w-0">
               <div class="text-xs font-bold text-slate-800 truncate">.${ext.toUpperCase()} · ${escapeHtml(t.name)}</div>
-              <div class="text-[11px] text-slate-500">감지 ${t.blocks.length}개 · 매핑 ${mappedCount}개</div>
+              <div class="text-[11px] text-slate-500">감지 ${t.blocks.length}개 · 매핑 ${mappedCount}개${ext === "hwp" ? " · .hwpx로 출력" : ""}</div>
             </button>
             <button type="button" data-remove-tpl="${ext}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="양식 해제">
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -1692,7 +1896,7 @@
 
     function updateFormulaSummary() {
       const el = document.getElementById("active-formula-summary");
-      const activeTpls = ["pptx", "docx", "hwpx"].filter((ext) => state.y.templates[ext]).map((e) => "." + e);
+      const activeTpls = ["pptx", "docx", "hwpx", "hwp"].filter((ext) => state.y.templates[ext]).map((e) => "." + e);
       if (activeTpls.length) {
         el.textContent = `사용자 양식(${activeTpls.join(", ")}) + 기본 양식 결합으로 생성`;
       } else {
