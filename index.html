@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>청년부 예배 PPT · 주보 생성기 — z = f(x, y)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+
+    :root {
+      --font-sans: 'Inter', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .eojeol-text {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Slide aspect ratio 16:9 */
+    .slide-canvas {
+      aspect-ratio: 16 / 9;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Bulletin A4 preview */
+    .bulletin-sheet {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: #1e293b;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="book-open-check" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">청년부 예배 스튜디오</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">z = f(x, y) · 입력 한 번으로 PPTX · DOCX · HWPX · PDF 동시 생성</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-sample-load" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span class="hidden sm:inline">예시 채우기</span>
+        </button>
+        <button id="btn-deploy-help" type="button" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="github" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">GitHub 배포</span>
+        </button>
+        <button id="btn-export-all-top" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>4종 일괄 생성</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Tabs -->
+    <div class="lg:hidden border-t border-slate-200 bg-white grid grid-cols-3 text-xs font-semibold">
+      <button type="button" data-mobile-tab="input" class="mobile-tab-btn py-2.5 flex items-center justify-center gap-1.5 border-b-2 border-indigo-700 text-indigo-700">
+        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> 1. 입력 (x)
+      </button>
+      <button type="button" data-mobile-tab="template" class="mobile-tab-btn py-2.5 flex items-center justify-center gap-1.5 border-b-2 border-transparent text-slate-500">
+        <i data-lucide="layout-template" class="w-3.5 h-3.5"></i> 2. 양식 (y)
+      </button>
+      <button type="button" data-mobile-tab="preview" class="mobile-tab-btn py-2.5 flex items-center justify-center gap-1.5 border-b-2 border-transparent text-slate-500">
+        <i data-lucide="presentation" class="w-3.5 h-3.5"></i> 3. 출력 (z)
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT COLUMN: Input (x) & Template (y) -->
+    <section id="panel-left" class="lg:col-span-5 space-y-4">
+
+      <!-- Desktop Sub-tabs for x / y -->
+      <div class="hidden lg:grid grid-cols-2 bg-slate-200/70 p-1 rounded-xl text-xs font-semibold">
+        <button type="button" data-left-tab="input" class="left-tab-btn py-2 rounded-lg bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i> 입력 데이터 (x)
+        </button>
+        <button type="button" data-left-tab="template" class="left-tab-btn py-2 rounded-lg text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 양식 · 템플릿 분석 (y)
+        </button>
+      </div>
+
+      <!-- TAB 1: INPUT (x) -->
+      <div id="view-input" class="space-y-4">
+
+        <!-- 1. 기본 예배 정보 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center justify-center">1</span>
+              기본 정보 · 담당자 <span class="text-[11px] font-normal text-slate-400">(PPT · 주보 공용)</span>
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-church">교회 / 부서명</label>
+              <input id="inp-church" type="text" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" placeholder="예: 은혜교회 청년부" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-date">예배 날짜</label>
+              <input id="inp-date" type="date" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-prayer">대표기도 담당자</label>
+              <input id="inp-prayer" type="text" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" placeholder="예: 김하늘 청년" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-preacher">설교자</label>
+              <input id="inp-preacher" type="text" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" placeholder="예: 박은총 목사" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-sermon-title">설교 제목</label>
+            <input id="inp-sermon-title" type="text" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" placeholder="예: 흔들리지 않는 나라를 향하여" />
+          </div>
+        </div>
+
+        <!-- 2. 그날 말씀 (장·절 자동 불러오기 + 어절 줄넘김) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-amber-50 text-amber-700 text-xs font-bold flex items-center justify-center">2</span>
+              그날 말씀 <span class="text-[11px] font-normal text-slate-400">(장·절 입력 → 자동 조회)</span>
+            </h2>
+            <span id="bible-status-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">대기 중</span>
+          </div>
+
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-7 sm:col-span-6">
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-scripture-ref">성경 구절 (예: 요 3:16-18, 시편 23:1-6)</label>
+              <input id="inp-scripture-ref" type="text" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" placeholder="요한복음 3:16-18" />
+            </div>
+            <div class="col-span-5 sm:col-span-3">
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-bible-ver">역본</label>
+              <select id="inp-bible-ver" class="w-full text-sm px-2 py-2 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+                <option value="KRV">개역한글 (API)</option>
+                <option value="RNKSV">새번역 (API)</option>
+                <option value="CUSTOM">업로드 JSON</option>
+              </select>
+            </div>
+            <div class="col-span-12 sm:col-span-3 flex items-end">
+              <button id="btn-fetch-bible" type="button" class="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i> 본문 불러오기
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick sample chips & custom JSON upload -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-slate-400">빠른 예시:</span>
+              <button type="button" data-quick-ref="요한복음 3:16-18" class="quick-ref-btn text-[11px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-600 transition">요 3:16-18</button>
+              <button type="button" data-quick-ref="시편 23:1-6" class="quick-ref-btn text-[11px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-600 transition">시 23:1-6</button>
+              <button type="button" data-quick-ref="로마서 8:1-4" class="quick-ref-btn text-[11px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-600 transition">롬 8:1-4</button>
+              <button type="button" data-quick-ref="빌립보서 4:4-7" class="quick-ref-btn text-[11px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-600 transition">빌 4:4-7</button>
+            </div>
+            <label class="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer flex items-center gap-1">
+              <i data-lucide="upload" class="w-3 h-3"></i> 개역개정 JSON 연결
+              <input id="inp-bible-json" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-medium text-slate-600" for="inp-scripture-text">불러온 말씀 본문 <span class="text-[11px] text-slate-400">(수정 가능 · 어절 단위 자동 줄바꿈 적용)</span></label>
+              <span id="eojeol-info" class="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-medium">어절 줄바꿈 활성</span>
+            </div>
+            <textarea id="inp-scripture-text" rows="5" class="w-full text-xs leading-relaxed px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30 eojeol-text" placeholder="위에서 장·절을 입력하고 '본문 불러오기'를 누르거나 직접 입력하세요."></textarea>
+          </div>
+        </div>
+
+        <!-- 3. 찬양 및 가사 (PPT 전용) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-violet-50 text-violet-700 text-xs font-bold flex items-center justify-center">3</span>
+              찬양 및 가사 <span class="text-[11px] font-normal text-slate-400">(PPT 전용 · 빈 줄로 슬라이드 분할)</span>
+            </h2>
+            <button id="btn-add-song" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold flex items-center gap-1 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 곡 추가
+            </button>
+          </div>
+          <div id="songs-container" class="space-y-3"></div>
+        </div>
+
+        <!-- 4. 광고 사항 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center justify-center">4</span>
+              광고 사항 <span class="text-[11px] font-normal text-slate-400">(PPT · 주보 공용)</span>
+            </h2>
+            <button id="btn-add-notice" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold flex items-center gap-1 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 광고 추가
+            </button>
+          </div>
+          <div id="notices-container" class="space-y-2.5"></div>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: TEMPLATE (y) -->
+      <div id="view-template" class="hidden space-y-4">
+
+        <!-- y-1: 기존 문서 업로드 & 슬롯 자동 분석 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="file-up" class="w-4 h-4 text-indigo-600"></i>
+              기존 양식 파일 업로드 (y)
+            </h2>
+            <span class="text-[11px] text-slate-400">.pptx · .docx · .hwpx 지원</span>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            교회에서 사용 중인 기존 문서를 올리면 내부 XML 텍스트 블록을 자동 분석합니다. <code class="px-1 py-0.5 bg-slate-100 rounded text-indigo-700">{{설교제목}}</code> 같은 태그가 있으면 즉시 연결되고, 일반 완성본 문서라도 아래에서 어느 자리에 무엇을 넣을지 지정할 수 있습니다.
+          </p>
+
+          <label id="template-dropzone" class="block border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/70 hover:bg-indigo-50/30">
+            <input id="inp-template-file" type="file" accept=".pptx,.docx,.hwpx" class="hidden" />
+            <div class="flex flex-col items-center gap-1.5">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-indigo-600"></i>
+              <span class="text-xs font-semibold text-slate-700">클릭하거나 파일을 끌어다 놓으세요</span>
+              <span class="text-[11px] text-slate-400">업로드한 양식의 디자인·도형·표를 유지한 채 데이터(x)만 주입합니다</span>
+            </div>
+          </label>
+
+          <!-- Uploaded Templates Status -->
+          <div id="uploaded-templates-list" class="space-y-2"></div>
+
+          <!-- Detected Text Blocks Mapper -->
+          <div id="mapper-panel" class="hidden border-t border-slate-200 pt-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="git-merge" class="w-3.5 h-3.5 text-indigo-600"></i>
+                감지된 텍스트 위치 매핑 (<span id="mapper-filename" class="text-indigo-700"></span>)
+              </h3>
+              <button id="btn-save-mapping" type="button" class="text-[11px] px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">매핑 저장</button>
+            </div>
+            <p class="text-[11px] text-slate-500">교체할 텍스트 블록에 입력 필드(x)를 연결하세요. 연결하지 않은 항목은 원본 그대로 유지됩니다.</p>
+            <div id="mapper-rows" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
+          </div>
+
+          <!-- Download starter tagged templates -->
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500">치환 태그 가이드:</span>
+            <div class="flex flex-wrap gap-1">
+              <code class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{교회명}}</code>
+              <code class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{날짜}}</code>
+              <code class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{대표기도}}</code>
+              <code class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{설교자}}</code>
+              <code class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{설교제목}}</code>
+              <code class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{말씀구절}}</code>
+              <code class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{말씀본문}}</code>
+              <code class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{광고}}</code>
+            </div>
+          </div>
+        </div>
+
+        <!-- y-2: PPT 세부 레이아웃 조절 (도형 위치, 정렬, 어절 폭, 테마) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3.5">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="sliders" class="w-4 h-4 text-violet-600"></i>
+            PPT 세부 레이아웃 · 정렬 · 어절 설정
+          </h2>
+
+          <!-- Theme presets -->
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1.5">배경 테마</label>
+            <div class="grid grid-cols-4 gap-2" id="theme-presets">
+              <button type="button" data-theme="midnight" class="theme-btn p-2 rounded-lg border-2 border-indigo-600 bg-slate-900 text-white text-[11px] font-semibold">미드나잇</button>
+              <button type="button" data-theme="warmivory" class="theme-btn p-2 rounded-lg border border-slate-200 bg-amber-50 text-slate-800 text-[11px] font-semibold">웜 아이보리</button>
+              <button type="button" data-theme="forest" class="theme-btn p-2 rounded-lg border border-slate-200 bg-emerald-950 text-emerald-50 text-[11px] font-semibold">딥 포레스트</button>
+              <button type="button" data-theme="cleanwhite" class="theme-btn p-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-[11px] font-semibold">화이트</button>
+            </div>
+          </div>
+
+          <!-- Alignment & Font Size -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">텍스트 정렬</label>
+              <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg">
+                <button type="button" data-align="left" class="align-btn py-1.5 rounded-md text-xs font-medium text-slate-600">왼쪽</button>
+                <button type="button" data-align="center" class="align-btn py-1.5 rounded-md text-xs font-semibold bg-white text-indigo-700 shadow-sm">가운데</button>
+                <button type="button" data-align="right" class="align-btn py-1.5 rounded-md text-xs font-medium text-slate-600">오른쪽</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="rng-font-size">본문 글자 크기: <span id="val-font-size" class="font-bold text-indigo-700">26pt</span></label>
+              <input id="rng-font-size" type="range" min="18" max="40" value="26" class="w-full accent-indigo-600" />
+            </div>
+          </div>
+
+          <!-- Shape Position Sliders -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="rng-box-y">본문 상자 세로 위치 (Y): <span id="val-box-y" class="font-bold text-indigo-700">28%</span></label>
+              <input id="rng-box-y" type="range" min="15" max="50" value="28" class="w-full accent-indigo-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="rng-box-w">본문 상자 가로 너비 (W): <span id="val-box-w" class="font-bold text-indigo-700">84%</span></label>
+              <input id="rng-box-w" type="range" min="55" max="94" value="84" class="w-full accent-indigo-600" />
+            </div>
+          </div>
+
+          <!-- Eojeol Line Wrap & Verses per slide -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="rng-eojeol-chars">어절 줄넘김 기준: <span id="val-eojeol-chars" class="font-bold text-emerald-700">24자</span></label>
+              <input id="rng-eojeol-chars" type="range" min="14" max="38" value="24" class="w-full accent-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="sel-verses-per-slide">슬라이드당 말씀 절 수</label>
+              <select id="sel-verses-per-slide" class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-200 bg-white">
+                <option value="1">1절씩 (가독성 최우선)</option>
+                <option value="2" selected>2절씩 (권장)</option>
+                <option value="3">3절씩</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bulletin Accent & Font -->
+          <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="sel-bulletin-style">주보 디자인 스타일</label>
+              <select id="sel-bulletin-style" class="w-full text-xs px-2.5 py-2 rounded-lg border border-slate-200 bg-white">
+                <option value="classic">클래식 예배 주보 (네이비)</option>
+                <option value="modern">모던 청년부 주보 (인디고)</option>
+                <option value="warm">따뜻한 세리프 주보 (브라운)</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pb-2">
+                <input id="chk-override-align" type="checkbox" class="rounded text-indigo-600" />
+                <span>업로드 PPT 정렬에도 반영</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Live Preview & Export (z) -->
+    <section id="panel-right" class="hidden lg:block lg:col-span-7 space-y-4">
+
+      <!-- Output Format Export Bar (z) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="package-check" class="w-4 h-4 text-indigo-600"></i>
+              산출물 생성 (z)
+            </h2>
+            <p id="active-formula-summary" class="text-[11px] text-slate-500 mt-0.5">기본 양식(y) + 입력 데이터(x)로 즉시 생성</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+            <button type="button" data-preview-mode="ppt" class="preview-mode-btn px-3 py-1.5 rounded-md bg-white text-indigo-700 shadow-sm transition">PPT 미리보기</button>
+            <button type="button" data-preview-mode="bulletin" class="preview-mode-btn px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">주보 미리보기</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button id="btn-dl-pptx" type="button" class="p-2.5 rounded-xl border border-orange-200 bg-orange-50/70 hover:bg-orange-100 text-orange-900 transition flex items-center justify-center gap-2 font-semibold text-xs">
+            <i data-lucide="presentation" class="w-4 h-4 text-orange-600 shrink-0"></i>
+            <div class="text-left">
+              <div>예배 PPT</div>
+              <div class="text-[10px] font-normal text-orange-700">.pptx 다운로드</div>
+            </div>
+          </button>
+
+          <button id="btn-dl-docx" type="button" class="p-2.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-900 transition flex items-center justify-center gap-2 font-semibold text-xs">
+            <i data-lucide="file-text" class="w-4 h-4 text-blue-600 shrink-0"></i>
+            <div class="text-left">
+              <div>주보 Word</div>
+              <div class="text-[10px] font-normal text-blue-700">.docx 다운로드</div>
+            </div>
+          </button>
+
+          <button id="btn-dl-hwpx" type="button" class="p-2.5 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100 text-sky-900 transition flex items-center justify-center gap-2 font-semibold text-xs">
+            <i data-lucide="file-type" class="w-4 h-4 text-sky-600 shrink-0"></i>
+            <div class="text-left">
+              <div>주보 한글</div>
+              <div class="text-[10px] font-normal text-sky-700">.hwpx 다운로드</div>
+            </div>
+          </button>
+
+          <button id="btn-dl-pdf" type="button" class="p-2.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-900 transition flex items-center justify-center gap-2 font-semibold text-xs">
+            <i data-lucide="file-down" class="w-4 h-4 text-rose-600 shrink-0"></i>
+            <div class="text-left">
+              <div>주보 PDF</div>
+              <div class="text-[10px] font-normal text-rose-700">.pdf 다운로드</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- PPT LIVE PREVIEW -->
+      <div id="preview-ppt-wrap" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="slide-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">1 / 1</span>
+            <span id="slide-kind-label" class="text-xs font-medium text-slate-600">표지</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-prev-slide" type="button" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition" aria-label="이전 슬라이드">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-next-slide" type="button" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition" aria-label="다음 슬라이드">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 16:9 Live Slide Stage -->
+        <div id="slide-stage" class="slide-canvas rounded-xl shadow-inner border border-slate-200 transition-colors"></div>
+
+        <!-- Slide Thumbnails Strip -->
+        <div id="slide-thumbs" class="flex gap-2 overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- BULLETIN LIVE PREVIEW -->
+      <div id="preview-bulletin-wrap" class="hidden bg-slate-200/60 rounded-2xl border border-slate-200 p-4 sm:p-6">
+        <div id="bulletin-render-target" class="bulletin-sheet rounded-xl shadow-md p-6 sm:p-8 space-y-5"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- GitHub Pages Deployment Modal -->
+  <div id="modal-deploy" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="github" class="w-5 h-5"></i> GitHub Pages로 1분 배포하기
+        </h3>
+        <button id="btn-close-deploy" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <ol class="text-xs text-slate-600 space-y-2.5 list-decimal pl-4 leading-relaxed">
+        <li>이 HTML 파일을 다운로드하여 이름을 <code class="px-1.5 py-0.5 bg-slate-100 rounded font-semibold text-indigo-700">index.html</code>로 변경합니다.</li>
+        <li>GitHub에서 새 저장소(예: <code class="px-1.5 py-0.5 bg-slate-100 rounded">youth-worship-studio</code>)를 만들고 <code class="px-1.5 py-0.5 bg-slate-100 rounded">index.html</code>을 업로드합니다.</li>
+        <li>저장소의 <strong>Settings → Pages → Branch: main / (root) → Save</strong>를 누르면 데스크탑과 모바일 어디서나 접속 가능한 URL이 생성됩니다.</li>
+        <li>별도 서버나 DB가 필요 없는 100% 브라우저 실행 구조이며, 교회에서 쓰던 기존 <code class="px-1 py-0.5 bg-slate-100 rounded">.pptx / .docx / .hwpx</code> 양식과 개역개정 JSON 파일은 브라우저 내에서만 처리됩니다.</li>
+      </ol>
+      <div class="flex justify-end">
+        <button id="btn-close-deploy-ok" type="button" class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-xs font-semibold hover:bg-indigo-800">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS: 66 Korean Bible Books & Offline Sample Passages
+    // =========================================================================
+    const BIBLE_BOOKS = [
+      { id: 1, name: "창세기", abbr: ["창"] }, { id: 2, name: "출애굽기", abbr: ["출"] },
+      { id: 3, name: "레위기", abbr: ["레"] }, { id: 4, name: "민수기", abbr: ["민"] },
+      { id: 5, name: "신명기", abbr: ["신"] }, { id: 6, name: "여호수아", abbr: ["수"] },
+      { id: 7, name: "사사기", abbr: ["삿"] }, { id: 8, name: "룻기", abbr: ["룻"] },
+      { id: 9, name: "사무엘상", abbr: ["삼상"] }, { id: 10, name: "사무엘하", abbr: ["삼하"] },
+      { id: 11, name: "열왕기상", abbr: ["왕상"] }, { id: 12, name: "열왕기하", abbr: ["왕하"] },
+      { id: 13, name: "역대상", abbr: ["대상"] }, { id: 14, name: "역대하", abbr: ["대하"] },
+      { id: 15, name: "에스라", abbr: ["스"] }, { id: 16, name: "느헤미야", abbr: ["느"] },
+      { id: 17, name: "에스더", abbr: ["에"] }, { id: 18, name: "욥기", abbr: ["욥"] },
+      { id: 19, name: "시편", abbr: ["시"] }, { id: 20, name: "잠언", abbr: ["잠"] },
+      { id: 21, name: "전도서", abbr: ["전"] }, { id: 22, name: "아가", abbr: ["아"] },
+      { id: 23, name: "이사야", abbr: ["사"] }, { id: 24, name: "예레미야", abbr: ["렘"] },
+      { id: 25, name: "예레미야애가", abbr: ["애"] }, { id: 26, name: "에스겔", abbr: ["겔"] },
+      { id: 27, name: "다니엘", abbr: ["단"] }, { id: 28, name: "호세아", abbr: ["호"] },
+      { id: 29, name: "요엘", abbr: ["욜"] }, { id: 30, name: "아모스", abbr: ["암"] },
+      { id: 31, name: "오바댜", abbr: ["옵"] }, { id: 32, name: "요나", abbr: ["욘"] },
+      { id: 33, name: "미가", abbr: ["미"] }, { id: 34, name: "나훔", abbr: ["나"] },
+      { id: 35, name: "하박국", abbr: ["합"] }, { id: 36, name: "스바냐", abbr: ["습"] },
+      { id: 37, name: "학개", abbr: ["학"] }, { id: 38, name: "스가랴", abbr: ["슥"] },
+      { id: 39, name: "말라기", abbr: ["말"] }, { id: 40, name: "마태복음", abbr: ["마"] },
+      { id: 41, name: "마가복음", abbr: ["막"] }, { id: 42, name: "누가복음", abbr: ["눅"] },
+      { id: 43, name: "요한복음", abbr: ["요"] }, { id: 44, name: "사도행전", abbr: ["행"] },
+      { id: 45, name: "로마서", abbr: ["롬"] }, { id: 46, name: "고린도전서", abbr: ["고전"] },
+      { id: 47, name: "고린도후서", abbr: ["고후"] }, { id: 48, name: "갈라디아서", abbr: ["갈"] },
+      { id: 49, name: "에베소서", abbr: ["엡"] }, { id: 50, name: "빌립보서", abbr: ["빌"] },
+      { id: 51, name: "골로새서", abbr: ["골"] }, { id: 52, name: "데살로니가전서", abbr: ["살전"] },
+      { id: 53, name: "데살로니가후서", abbr: ["살후"] }, { id: 54, name: "디모데전서", abbr: ["딤전"] },
+      { id: 55, name: "디모데후서", abbr: ["딤후"] }, { id: 56, name: "디도서", abbr: ["딛"] },
+      { id: 57, name: "빌레몬서", abbr: ["몬"] }, { id: 58, name: "히브리서", abbr: ["히"] },
+      { id: 59, name: "야고보서", abbr: ["약"] }, { id: 60, name: "베드로전서", abbr: ["벧전"] },
+      { id: 61, name: "베드로후서", abbr: ["벧후"] }, { id: 62, name: "요한일서", abbr: ["요일"] },
+      { id: 63, name: "요한이서", abbr: ["요이"] }, { id: 64, name: "요한삼서", abbr: ["요삼"] },
+      { id: 65, name: "유다서", abbr: ["유"] }, { id: 66, name: "요한계시록", abbr: ["계"] }
+    ];
+
+    // Built-in KRV (개역한글 1961) offline fallback passages so preview & testing work anywhere
+    const BUILTIN_BIBLE = {
+      "43:3": {
+        16: "하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라",
+        17: "하나님이 그 아들을 세상에 보내신 것은 세상을 심판하려 하심이 아니요 저로 말미암아 세상이 구원을 받게 하려 하심이라",
+        18: "저를 믿는 자는 심판을 받지 아니하는 것이요 믿지 아니하는 자는 하나님의 독생자의 이름을 믿지 아니하므로 벌써 심판을 받은 것이니라"
+      },
+      "19:23": {
+        1: "여호와는 나의 목자시니 내가 부족함이 없으리로다",
+        2: "그가 나를 푸른 초장에 누이시며 쉴만한 물 가으로 인도하시는도다",
+        3: "내 영혼을 소생시키시고 자기 이름을 위하여 의의 길로 인도하시는도다",
+        4: "내가 사망의 음침한 골짜기로 다닐찌라도 해를 두려워하지 않을 것은 주께서 나와 함께 하심이라 주의 지팡이와 막대기가 나를 안위하시나이다",
+        5: "주께서 내 원수의 목전에서 내게 상을 베푸시고 기름으로 내 머리에 바르셨으니 내 잔이 넘치나이다",
+        6: "나의 평생에 선하심과 인자하심이 정녕 나를 따르리니 내가 여호와의 집에 영원히 거하리로다"
+      },
+      "45:8": {
+        1: "그러므로 이제 그리스도 예수 안에 있는 자에게는 결코 정죄함이 없나니",
+        2: "이는 그리스도 예수 안에 있는 생명의 성령의 법이 죄와 사망의 법에서 너를 해방하였음이라",
+        3: "율법이 육신으로 말미암아 연약하여 할 수 없는 그것을 하나님은 하시나니 곧 죄를 인하여 자기 아들을 죄 있는 육신의 모양으로 보내어 육신에 죄를 정하사",
+        4: "육신을 좇지 않고 그 영을 좇아 행하는 우리에게 율법의 요구를 이루어지게 하려 하심이니라"
+      },
+      "50:4": {
+        4: "주 안에서 항상 기뻐하라 내가 다시 말하노니 기뻐하라",
+        5: "너희 관용을 모든 사람에게 알게 하라 주께서 가까우시니라",
+        6: "아무 것도 염려하지 말고 오직 모든 일에 기도와 간구로 너희 구할 것을 감사함으로 하나님께 아뢰라",
+        7: "그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라"
+      }
+    };
+
+    const THEMES = {
+      midnight: { name: "미드나잇", bg: "0F172A", fg: "F8FAFC", accent: "F59E0B", sub: "94A3B8", cssBg: "#0f172a", cssFg: "#f8fafc", cssAccent: "#f59e0b", cssSub: "#94a3b8" },
+      warmivory: { name: "웜 아이보리", bg: "FFFBEB", fg: "1E293B", accent: "B45309", sub: "64748B", cssBg: "#fffbeb", cssFg: "#1e293b", cssAccent: "#b45309", cssSub: "#64748b" },
+      forest: { name: "딥 포레스트", bg: "064E3B", fg: "ECFDF5", accent: "FCD34D", sub: "A7F3D0", cssBg: "#064e3b", cssFg: "#ecfdf5", cssAccent: "#fcd34d", cssSub: "#a7f3d0" },
+      cleanwhite: { name: "화이트", bg: "FFFFFF", fg: "0F172A", accent: "4338CA", sub: "64748B", cssBg: "#ffffff", cssFg: "#0f172a", cssAccent: "#4338ca", cssSub: "#64748b" }
+    };
+
+    const FIELD_OPTIONS = [
+      { key: "", label: "(원본 유지)" },
+      { key: "{{교회명}}", label: "교회/부서명" },
+      { key: "{{날짜}}", label: "예배 날짜" },
+      { key: "{{대표기도}}", label: "대표기도 담당자" },
+      { key: "{{설교자}}", label: "설교자" },
+      { key: "{{설교제목}}", label: "설교 제목" },
+      { key: "{{말씀구절}}", label: "말씀 구절 (예: 요 3:16-18)" },
+      { key: "{{말씀본문}}", label: "말씀 본문 전체" },
+      { key: "{{찬양제목}}", label: "찬양 곡 목록" },
+      { key: "{{찬양가사}}", label: "찬양 가사 전체" },
+      { key: "{{광고}}", label: "광고 사항 전체" }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE: x (input), y (template/layout), z (derived slides)
+    // =========================================================================
+    const state = {
+      x: {
+        church: "은혜교회 청년부",
+        date: "2026-11-29",
+        prayer: "김하늘 청년",
+        preacher: "박은총 목사",
+        sermonTitle: "세상을 이처럼 사랑하사",
+        scriptureRef: "요한복음 3:16-18",
+        bibleVersion: "KRV",
+        scriptureVerses: [
+          { verse: 16, text: BUILTIN_BIBLE["43:3"][16] },
+          { verse: 17, text: BUILTIN_BIBLE["43:3"][17] },
+          { verse: 18, text: BUILTIN_BIBLE["43:3"][18] }
+        ],
+        songs: [
+          {
+            id: "song-1",
+            title: "주 은혜임을",
+            lyrics: "주 나의 모습 보네\n상한 나의 맘 보시네\n주 나의 눈물 아네\n홀로 울던 맘 아시네\n\n주 사랑 내게 있네\n그 사랑이 날 채우네\n주 은혜 내게 있네\n그 은혜로 날 세우네"
+          },
+          {
+            id: "song-2",
+            title: "꽃들도",
+            lyrics: "이곳에 생명샘 솟아나\n눈물 골짜기 지나갈 때에\n머잖아 열매 맺히고\n웃음 소리 넘쳐나리라\n\n꽃들도 구름도 바람도 넓은 바다도\n찬양하라 찬양하라 예수를"
+          }
+        ],
+        notices: [
+          { id: "notice-1", title: "12월 청년부 성탄 찬양제 준비", body: "예배 후 2층 소예배실에서 파트별 연습이 있습니다." },
+          { id: "notice-2", title: "겨울 수련회 얼리버드 신청", body: "12월 13일(주일)까지 청년부 오픈채팅방 링크로 신청해 주세요." },
+          { id: "notice-3", title: "새가족 환영 모임", body: "오늘 처음 오신 분들은 예배 후 1층 카페에서 함께 교제해요." }
+        ]
+      },
+      y: {
+        theme: "midnight",
+        align: "center",
+        fontSize: 26,
+        boxY: 28,
+        boxW: 84,
+        eojeolMaxChars: 24,
+        versesPerSlide: 2,
+        bulletinStyle: "classic",
+        overrideUploadedAlign: false,
+        // Uploaded custom templates keyed by extension: pptx, docx, hwpx
+        templates: {
+          pptx: null, // { name, buffer, blocks: [{id, path, index, originalText, mappedField}] }
+          docx: null,
+          hwpx: null
+        },
+        activeMapperExt: null
+      },
+      customBibleJson: null,
+      ui: {
+        leftTab: "input",
+        mobileTab: "input",
+        previewMode: "ppt",
+        currentSlideIdx: 0
+      }
+    };
+
+    // =========================================================================
+    // 3. KOREAN EOJEOL WORD-WRAP ENGINE (어절 단위 줄넘김)
+    // =========================================================================
+    function charWeight(ch) {
+      if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(ch)) return 1.0;
+      if (ch === " ") return 0.45;
+      return 0.6;
+    }
+
+    function weightedLen(str) {
+      let sum = 0;
+      for (const ch of str) sum += charWeight(ch);
+      return sum;
+    }
+
+    /**
+     * Wraps Korean text strictly by eojeol (space-delimited words) so no Korean
+     * word is ever awkwardly split mid-word across lines.
+     */
+    function wrapKoreanByEojeol(text, maxChars) {
+      if (!text) return "";
+      const limit = Math.max(10, Number(maxChars) || 24);
+      const paragraphs = text.replace(/\r\n/g, "\n").split("\n");
+      const wrappedParagraphs = paragraphs.map((para) => {
+        const trimmed = para.trim();
+        if (!trimmed) return "";
+        const words = trimmed.split(/\s+/);
+        const lines = [];
+        let current = "";
+        for (const word of words) {
+          if (!current) {
+            current = word;
+          } else {
+            const candidate = current + " " + word;
+            if (weightedLen(candidate) <= limit) {
+              current = candidate;
+            } else {
+              lines.push(current);
+              current = word;
+            }
+          }
+        }
+        if (current) lines.push(current);
+        return lines.join("\n");
+      });
+      return wrappedParagraphs.join("\n");
+    }
+
+    // =========================================================================
+    // 4. BIBLE REFERENCE PARSER & FETCHER (API + Local JSON + Offline Fallback)
+    // =========================================================================
+    function parseScriptureRef(raw) {
+      const cleaned = raw.trim().replace(/\s+/g, " ");
+      // Matches patterns like: "요한복음 3:16-18", "요 3:16", "시편 23장 1-6절", "롬8:1~4"
+      const m = cleaned.match(/^([가-힣]+)\s*(\d+)\s*(?::|장)\s*(\d+)?(?:\s*[-~]\s*(\d+))?\s*절?$/);
+      if (!m) return null;
+      const bookToken = m[1];
+      const chapter = parseInt(m[2], 10);
+      const startVerse = m[3] ? parseInt(m[3], 10) : 1;
+      const endVerse = m[4] ? parseInt(m[4], 10) : (m[3] ? startVerse : 999);
+
+      const book = BIBLE_BOOKS.find(
+        (b) => b.name === bookToken || b.abbr.includes(bookToken) || b.name.startsWith(bookToken)
+      );
+      if (!book) return null;
+      return { book, chapter, startVerse, endVerse };
+    }
+
+    function stripHtml(html) {
+      const div = document.createElement("div");
+      div.innerHTML = html || "";
+      return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
+    }
+
+    function lookupCustomBible(parsed) {
+      const db = state.customBibleJson;
+      if (!db) return null;
+      const verses = [];
+      // Format A: Array of {book, chapter, verse, text}
+      if (Array.isArray(db)) {
+        for (const row of db) {
+          const bMatch = row.book === parsed.book.id || row.book === parsed.book.name || parsed.book.abbr.includes(row.book);
+          if (bMatch && Number(row.chapter) === parsed.chapter && Number(row.verse) >= parsed.startVerse && Number(row.verse) <= parsed.endVerse) {
+            verses.push({ verse: Number(row.verse), text: stripHtml(row.text) });
+          }
+        }
+        if (verses.length) return verses.sort((a, b) => a.verse - b.verse);
+      }
+      // Format B: Flat key map {"창1:1": "...", "요3:16": "..."}
+      if (typeof db === "object") {
+        const prefixes = [parsed.book.name, ...parsed.book.abbr];
+        for (let v = parsed.startVerse; v <= Math.min(parsed.endVerse, 176); v++) {
+          let found = null;
+          for (const p of prefixes) {
+            const k1 = `${p}${parsed.chapter}:${v}`;
+            const k2 = `${p} ${parsed.chapter}:${v}`;
+            if (db[k1]) { found = db[k1]; break; }
+            if (db[k2]) { found = db[k2]; break; }
+          }
+          if (found) verses.push({ verse: v, text: stripHtml(found) });
+        }
+        if (verses.length) return verses;
+      }
+      return null;
+    }
+
+    async function fetchScripture() {
+      const refStr = document.getElementById("inp-scripture-ref").value.trim();
+      const ver = document.getElementById("inp-bible-ver").value;
+      const badge = document.getElementById("bible-status-badge");
+      state.x.scriptureRef = refStr;
+      state.x.bibleVersion = ver;
+
+      const parsed = parseScriptureRef(refStr);
+      if (!parsed) {
+        badge.textContent = "형식 확인 필요";
+        badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-medium";
+        showToast("예: '요한복음 3:16-18' 또는 '시 23:1-6' 형식으로 입력해 주세요.", "error");
+        return;
+      }
+
+      // 1) Custom uploaded Bible JSON
+      if (ver === "CUSTOM") {
+        const customRes = lookupCustomBible(parsed);
+        if (customRes && customRes.length) {
+          applyVerses(parsed, customRes, "업로드 JSON 불러옴", "emerald");
+          return;
+        }
+        showToast("업로드된 JSON에서 해당 구절을 찾지 못했습니다. JSON 파일을 먼저 연결해 주세요.", "error");
+        return;
+      }
+
+      // 2) Try Bolls Life public CORS API first
+      badge.textContent = "조회 중...";
+      badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium";
+
+      try {
+        const url = `https://bolls.life/get-text/${encodeURIComponent(ver)}/${parsed.book.id}/${parsed.chapter}/`;
+        const resp = await fetch(url);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data) && data.length) {
+            const filtered = data
+              .filter((item) => item.verse >= parsed.startVerse && item.verse <= parsed.endVerse)
+              .map((item) => ({ verse: item.verse, text: stripHtml(item.text) }));
+            if (filtered.length) {
+              applyVerses(parsed, filtered, `${ver} 온라인 조회 완료`, "emerald");
+              return;
+            }
+          }
+        }
+      } catch (_err) {
+        // Fall through to offline built-in fallback
+      }
+
+      // 3) Offline Built-in Fallback
+      const key = `${parsed.book.id}:${parsed.chapter}`;
+      const builtinChap = BUILTIN_BIBLE[key];
+      if (builtinChap) {
+        const filtered = Object.entries(builtinChap)
+          .map(([v, t]) => ({ verse: Number(v), text: t }))
+          .filter((item) => item.verse >= parsed.startVerse && item.verse <= parsed.endVerse)
+          .sort((a, b) => a.verse - b.verse);
+        if (filtered.length) {
+          applyVerses(parsed, filtered, "내장 본문(개역한글) 불러옴", "indigo");
+          return;
+        }
+      }
+
+      badge.textContent = "직접 입력 가능";
+      badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium";
+      showToast("온라인 API에 연결할 수 없어 본문을 직접 입력하거나 개역개정 JSON을 연결해 주세요.", "info");
+    }
+
+    function applyVerses(parsed, verses, statusLabel, color) {
+      state.x.scriptureVerses = verses;
+      const formattedRef = `${parsed.book.name} ${parsed.chapter}:${verses[0].verse}${verses.length > 1 ? "-" + verses[verses.length - 1].verse : ""}`;
+      state.x.scriptureRef = formattedRef;
+      document.getElementById("inp-scripture-ref").value = formattedRef;
+      document.getElementById("inp-scripture-text").value = verses.map((v) => `${v.verse}. ${v.text}`).join("\n");
+
+      const badge = document.getElementById("bible-status-badge");
+      badge.textContent = statusLabel;
+      badge.className = `text-[11px] px-2 py-0.5 rounded-full bg-${color}-50 text-${color}-700 font-medium`;
+      showToast(`${formattedRef} (${verses.length}절) 본문을 불러왔습니다.`, "success");
+      renderAll();
+    }
+
+    function parseScriptureTextarea(raw) {
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      return lines.map((line, idx) => {
+        const m = line.match(/^(\d+)\s*[.:)]\s*(.+)$/);
+        if (m) return { verse: parseInt(m[1], 10), text: m[2].trim() };
+        return { verse: idx + 1, text: line };
+      });
+    }
+
+    // =========================================================================
+    // 5. TEMPLATE PARSER (y): Inspect .pptx / .docx / .hwpx XML Text Blocks
+    // =========================================================================
+    async function handleTemplateUpload(file) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (!["pptx", "docx", "hwpx"].includes(ext)) {
+        showToast(".pptx, .docx, .hwpx 파일만 업로드할 수 있습니다.", "error");
+        return;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(buffer);
+        const blocks = [];
+
+        if (ext === "pptx") {
+          const slidePaths = Object.keys(zip.files)
+            .filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p))
+            .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+
+          for (const path of slidePaths) {
+            const slideNum = path.match(/\d+/)[0];
+            const xmlText = await zip.file(path).async("string");
+            const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+            const txBodies = doc.getElementsByTagName("p:txBody");
+            for (let i = 0; i < txBodies.length; i++) {
+              const tNodes = txBodies[i].getElementsByTagName("a:t");
+              let combined = "";
+              for (let j = 0; j < tNodes.length; j++) combined += tNodes[j].textContent;
+              const trimmed = combined.trim();
+              if (!trimmed) continue;
+              blocks.push({
+                id: `${path}#${i}`,
+                location: `슬라이드 ${slideNum} · 상자 ${i + 1}`,
+                path,
+                index: i,
+                originalText: trimmed,
+                mappedField: detectPlaceholderTag(trimmed)
+              });
+            }
+          }
+        } else if (ext === "docx") {
+          const docFile = zip.file("word/document.xml");
+          if (docFile) {
+            const xmlText = await docFile.async("string");
+            const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+            const paras = doc.getElementsByTagName("w:p");
+            for (let i = 0; i < paras.length; i++) {
+              const tNodes = paras[i].getElementsByTagName("w:t");
+              let combined = "";
+              for (let j = 0; j < tNodes.length; j++) combined += tNodes[j].textContent;
+              const trimmed = combined.trim();
+              if (!trimmed) continue;
+              blocks.push({
+                id: `word/document.xml#${i}`,
+                location: `문단 ${i + 1}`,
+                path: "word/document.xml",
+                index: i,
+                originalText: trimmed,
+                mappedField: detectPlaceholderTag(trimmed)
+              });
+            }
+          }
+        } else if (ext === "hwpx") {
+          const sectionPaths = Object.keys(zip.files)
+            .filter((p) => /^Contents\/section\d+\.xml$/i.test(p))
+            .sort();
+          for (const path of sectionPaths) {
+            const xmlText = await zip.file(path).async("string");
+            const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+            const paras = doc.getElementsByTagName("hp:p");
+            for (let i = 0; i < paras.length; i++) {
+              const tNodes = paras[i].getElementsByTagName("hp:t");
+              let combined = "";
+              for (let j = 0; j < tNodes.length; j++) combined += tNodes[j].textContent;
+              const trimmed = combined.trim();
+              if (!trimmed) continue;
+              blocks.push({
+                id: `${path}#${i}`,
+                location: `${path.replace("Contents/", "")} · 문단 ${i + 1}`,
+                path,
+                index: i,
+                originalText: trimmed,
+                mappedField: detectPlaceholderTag(trimmed)
+              });
+            }
+          }
+        }
+
+        state.y.templates[ext] = { name: file.name, buffer, blocks };
+        state.y.activeMapperExt = ext;
+        renderUploadedTemplates();
+        renderMapperPanel();
+        updateFormulaSummary();
+        showToast(`${file.name} 분석 완료! 텍스트 블록 ${blocks.length}개를 감지했습니다.`, "success");
+      } catch (err) {
+        showToast(`양식 파일 분석 중 오류가 발생했습니다: ${err.message}`, "error");
+      }
+    }
+
+    function detectPlaceholderTag(text) {
+      for (const opt of FIELD_OPTIONS) {
+        if (opt.key && text.includes(opt.key)) return opt.key;
+      }
+      // Smart heuristic suggestion for existing church docs
+      if (/대표\s*기도/.test(text) && text.length < 30) return "{{대표기도}}";
+      if (/설교자|말씀\s*선포/.test(text) && text.length < 30) return "{{설교자}}";
+      if (/광고|알림/.test(text) && text.length > 20) return "{{광고}}";
+      return "";
+    }
+
+    function getFieldValuesMap() {
+      const wrappedVerses = state.x.scriptureVerses
+        .map((v) => `${v.verse}. ${wrapKoreanByEojeol(v.text, state.y.eojeolMaxChars)}`)
+        .join("\n");
+      const noticesText = state.x.notices
+        .map((n, i) => `${i + 1}. ${n.title}\n   ${wrapKoreanByEojeol(n.body, state.y.eojeolMaxChars + 8)}`)
+        .join("\n\n");
+      const songTitles = state.x.songs.map((s, i) => `${i + 1}. ${s.title}`).join("\n");
+      const songLyrics = state.x.songs
+        .map((s) => `[${s.title}]\n${wrapKoreanByEojeol(s.lyrics, state.y.eojeolMaxChars)}`)
+        .join("\n\n");
+
+      return {
+        "{{교회명}}": state.x.church,
+        "{{날짜}}": formatKoreanDate(state.x.date),
+        "{{대표기도}}": state.x.prayer,
+        "{{설교자}}": state.x.preacher,
+        "{{설교제목}}": state.x.sermonTitle,
+        "{{말씀구절}}": state.x.scriptureRef,
+        "{{말씀본문}}": wrappedVerses,
+        "{{찬양제목}}": songTitles,
+        "{{찬양가사}}": songLyrics,
+        "{{광고}}": noticesText
+      };
+    }
+
+    function formatKoreanDate(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-").map(Number);
+      if (!y || !m || !d) return isoDate;
+      return `${y}년 ${m}월 ${d}일 주일`;
+    }
+
+    // =========================================================================
+    // 6. SLIDE DECK MODEL (Derived from x and y)
+    // =========================================================================
+    function buildSlideDeck() {
+      const slides = [];
+      const maxChars = state.y.eojeolMaxChars;
+
+      // 1. Cover Slide
+      slides.push({
+        kind: "표지",
+        kicker: state.x.church || "청년부 주일예배",
+        title: "주일 청년부 예배",
+        body: formatKoreanDate(state.x.date),
+        isTitleSlide: true
+      });
+
+      // 2. Praise Songs (split by blank lines into verses/choruses)
+      state.x.songs.forEach((song, sIdx) => {
+        const blocks = (song.lyrics || "").split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+        if (!blocks.length) {
+          slides.push({
+            kind: `찬양 ${sIdx + 1}`,
+            kicker: `찬양 · ${song.title || "제목 없음"}`,
+            title: song.title || "찬양",
+            body: ""
+          });
+        } else {
+          blocks.forEach((blk, bIdx) => {
+            slides.push({
+              kind: `찬양 ${sIdx + 1}-${bIdx + 1}`,
+              kicker: `찬양 · ${song.title || "제목 없음"}`,
+              title: "",
+              body: wrapKoreanByEojeol(blk, maxChars)
+            });
+          });
+        }
+      });
+
+      // 3. Representative Prayer
+      slides.push({
+        kind: "대표기도",
+        kicker: "대표기도",
+        title: state.x.prayer || "대표기도 담당자",
+        body: "마음을 모아 함께 기도하겠습니다.",
+        isTitleSlide: true
+      });
+
+      // 4. Scripture Reading (chunked by versesPerSlide + Korean Eojeol wrap)
+      const perSlide = Math.max(1, Number(state.y.versesPerSlide) || 2);
+      const verses = state.x.scriptureVerses;
+      if (verses.length) {
+        for (let i = 0; i < verses.length; i += perSlide) {
+          const chunk = verses.slice(i, i + perSlide);
+          const body = chunk
+            .map((v) => `${v.verse}. ${wrapKoreanByEojeol(v.text, maxChars)}`)
+            .join("\n\n");
+          slides.push({
+            kind: `말씀 ${Math.floor(i / perSlide) + 1}`,
+            kicker: `성경봉독 · ${state.x.scriptureRef}`,
+            title: "",
+            body
+          });
+        }
+      }
+
+      // 5. Sermon Cover
+      slides.push({
+        kind: "말씀 선포",
+        kicker: state.x.scriptureRef,
+        title: state.x.sermonTitle || "설교 제목",
+        body: state.x.preacher || "설교자",
+        isTitleSlide: true
+      });
+
+      // 6. Announcements (2 per slide for readability)
+      for (let i = 0; i < state.x.notices.length; i += 2) {
+        const chunk = state.x.notices.slice(i, i + 2);
+        const body = chunk
+          .map((n, idx) => `${i + idx + 1}. ${n.title}\n${wrapKoreanByEojeol(n.body, maxChars + 4)}`)
+          .join("\n\n");
+        slides.push({
+          kind: `광고 ${Math.floor(i / 2) + 1}`,
+          kicker: "청년부 소식 · 광고",
+          title: "",
+          body
+        });
+      }
+
+      return slides;
+    }
+
+    // =========================================================================
+    // 7. EXPORTERS (z): PPTX, DOCX, HWPX, PDF
+    // =========================================================================
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 200);
+    }
+
+    function escapeXml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+    }
+
+    // 7-A. Export PPTX (Uploaded Template Patching OR Built-in PptxGenJS)
+    async function exportPPTX() {
+      const dateSlug = (state.x.date || "worship").replace(/-/g, "");
+      const outName = `예배PPT_${dateSlug}.pptx`;
+
+      if (state.y.templates.pptx) {
+        try {
+          const tpl = state.y.templates.pptx;
+          const zip = await JSZip.loadAsync(tpl.buffer.slice(0));
+          const fieldMap = getFieldValuesMap();
+          const alignCode = state.y.align === "left" ? "l" : state.y.align === "right" ? "r" : "ctr";
+
+          const groupedByPath = {};
+          tpl.blocks.forEach((blk) => {
+            if (!blk.mappedField) return;
+            if (!groupedByPath[blk.path]) groupedByPath[blk.path] = [];
+            groupedByPath[blk.path].push(blk);
+          });
+
+          for (const [path, blocks] of Object.entries(groupedByPath)) {
+            const xmlText = await zip.file(path).async("string");
+            const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+            const txBodies = doc.getElementsByTagName("p:txBody");
+
+            blocks.forEach((blk) => {
+              const txBody = txBodies[blk.index];
+              if (!txBody) return;
+              const newVal = fieldMap[blk.mappedField] ?? "";
+              const tNodes = txBody.getElementsByTagName("a:t");
+              if (tNodes.length > 0) {
+                tNodes[0].textContent = newVal;
+                for (let j = 1; j < tNodes.length; j++) tNodes[j].textContent = "";
+              }
+              if (state.y.overrideUploadedAlign) {
+                const pNodes = txBody.getElementsByTagName("a:p");
+                for (let p = 0; p < pNodes.length; p++) {
+                  let pPr = pNodes[p].getElementsByTagName("a:pPr")[0];
+                  if (!pPr) {
+                    pPr = doc.createElementNS("http://schemas.openxmlformats.org/drawingml/2006/main", "a:pPr");
+                    pNodes[p].insertBefore(pPr, pNodes[p].firstChild);
+                  }
+                  pPr.setAttribute("algn", alignCode);
+                }
+              }
+            });
+
+            const serialized = new XMLSerializer().serializeToString(doc);
+            zip.file(path, serialized);
+          }
+
+          const blob = await zip.generateAsync({ type: "blob" });
+          downloadBlob(blob, outName);
+          showToast(`업로드 양식 기반 ${outName} 생성 완료!`, "success");
+          return;
+        } catch (err) {
+          showToast(`양식 PPTX 생성 오류: ${err.message}`, "error");
+          return;
+        }
+      }
+
+      // Built-in PptxGenJS generation
+      if (typeof PptxGenJS === "undefined") {
+        showToast("PPTX 라이브러리가 아직 로드되지 않았습니다.", "error");
+        return;
+      }
+
+      const pptx = new PptxGenJS();
+      pptx.layout = "LAYOUT_16x9";
+      pptx.title = `${state.x.church} 예배 PPT`;
+      const theme = THEMES[state.y.theme] || THEMES.midnight;
+      const slides = buildSlideDeck();
+
+      const boxW = (state.y.boxW / 100) * 10; // 10 inches wide in 16:9
+      const boxX = (10 - boxW) / 2;
+      const boxY = (state.y.boxY / 100) * 5.625;
+      const boxH = Math.max(2.2, 5.625 - boxY - 0.55);
+
+      slides.forEach((s) => {
+        const slide = pptx.addSlide();
+        slide.background = { color: theme.bg };
+
+        // Top subtle accent bar
+        slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.08, fill: { color: theme.accent } });
+
+        // Kicker / header
+        if (s.kicker) {
+          slide.addText(s.kicker, {
+            x: boxX, y: 0.45, w: boxW, h: 0.5,
+            fontSize: 16, bold: true, color: theme.accent,
+            align: state.y.align, fontFace: "Malgun Gothic"
+          });
+        }
+
+        if (s.isTitleSlide) {
+          slide.addText(s.title, {
+            x: boxX, y: 1.8, w: boxW, h: 1.2,
+            fontSize: Math.min(44, state.y.fontSize + 12), bold: true, color: theme.fg,
+            align: state.y.align, fontFace: "Malgun Gothic"
+          });
+          if (s.body) {
+            slide.addText(s.body, {
+              x: boxX, y: 3.2, w: boxW, h: 0.8,
+              fontSize: Math.max(18, state.y.fontSize - 4), color: theme.sub,
+              align: state.y.align, fontFace: "Malgun Gothic"
+            });
+          }
+        } else {
+          slide.addText(s.body, {
+            x: boxX, y: boxY, w: boxW, h: boxH,
+            fontSize: state.y.fontSize, color: theme.fg,
+            align: state.y.align, valign: "middle",
+            lineSpacingMultiple: 1.38, fontFace: "Malgun Gothic"
+          });
+        }
+      });
+
+      await pptx.writeFile({ fileName: outName });
+      showToast(`${outName} (${slides.length}장) 생성 완료!`, "success");
+    }
+
+    // 7-B. Export DOCX (Uploaded Template Patching OR Built-in OOXML Generator)
+    async function exportDOCX() {
+      const dateSlug = (state.x.date || "worship").replace(/-/g, "");
+      const outName = `예배주보_${dateSlug}.docx`;
+
+      if (state.y.templates.docx) {
+        try {
+          const tpl = state.y.templates.docx;
+          const zip = await JSZip.loadAsync(tpl.buffer.slice(0));
+          const fieldMap = getFieldValuesMap();
+          const xmlText = await zip.file("word/document.xml").async("string");
+          const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+          const paras = doc.getElementsByTagName("w:p");
+
+          tpl.blocks.forEach((blk) => {
+            if (!blk.mappedField) return;
+            const p = paras[blk.index];
+            if (!p) return;
+            const tNodes = p.getElementsByTagName("w:t");
+            const newVal = fieldMap[blk.mappedField] ?? "";
+            if (tNodes.length > 0) {
+              tNodes[0].textContent = newVal;
+              for (let j = 1; j < tNodes.length; j++) tNodes[j].textContent = "";
+            }
+          });
+
+          zip.file("word/document.xml", new XMLSerializer().serializeToString(doc));
+          const blob = await zip.generateAsync({ type: "blob" });
+          downloadBlob(blob, outName);
+          showToast(`업로드 양식 기반 ${outName} 생성 완료!`, "success");
+          return;
+        } catch (err) {
+          showToast(`양식 DOCX 생성 오류: ${err.message}`, "error");
+          return;
+        }
+      }
+
+      // Build clean valid OOXML (.docx) from scratch via JSZip
+      const zip = new JSZip();
+      const wP = (text, opts = {}) => {
+        const align = opts.align ? `<w:jc w:val="${opts.align}"/>` : "";
+        const sz = (opts.size || 21); // half-points (21 = 10.5pt)
+        const bold = opts.bold ? "<w:b/>" : "";
+        const color = opts.color ? `<w:color w:val="${opts.color}"/>` : "";
+        const spaceAfter = opts.spaceAfter ?? 120;
+        const lines = String(text || "").split("\n");
+        const runs = lines.map((line, idx) =>
+          `${idx > 0 ? "<w:br/>" : ""}<w:t xml:space="preserve">${escapeXml(line)}</w:t>`
+        ).join("");
+        return `<w:p><w:pPr>${align}<w:spacing w:after="${spaceAfter}" w:line="300" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Malgun Gothic" w:hAnsi="Malgun Gothic" w:eastAsia="Malgun Gothic"/>${bold}${color}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>${runs}</w:r></w:p>`;
+      };
+
+      const versesXml = state.x.scriptureVerses
+        .map((v) => wP(`${v.verse}. ${wrapKoreanByEojeol(v.text, 34)}`, { size: 21, spaceAfter: 80 }))
+        .join("");
+
+      const noticesXml = state.x.notices
+        .map((n, i) => wP(`${i + 1}. ${n.title}`, { bold: true, size: 22, spaceAfter: 40 }) + wP(`   ${n.body}`, { size: 20, spaceAfter: 120 }))
+        .join("");
+
+      const bodyXml = [
+        wP(state.x.church, { align: "center", bold: true, size: 34, color: "1E3A8A", spaceAfter: 60 }),
+        wP(`청년부 주일예배 주보 · ${formatKoreanDate(state.x.date)}`, { align: "center", size: 22, color: "475569", spaceAfter: 240 }),
+        wP("■ 예배 순서 및 담당자", { bold: true, size: 24, color: "1E3A8A", spaceAfter: 100 }),
+        wP(`• 대표기도: ${state.x.prayer}`, { size: 21, spaceAfter: 60 }),
+        wP(`• 성경봉독: ${state.x.scriptureRef}`, { size: 21, spaceAfter: 60 }),
+        wP(`• 설교제목: ${state.x.sermonTitle}`, { bold: true, size: 22, spaceAfter: 60 }),
+        wP(`• 설교자: ${state.x.preacher}`, { size: 21, spaceAfter: 220 }),
+        wP(`■ 오늘의 말씀 (${state.x.scriptureRef})`, { bold: true, size: 24, color: "1E3A8A", spaceAfter: 100 }),
+        versesXml,
+        wP("", { spaceAfter: 160 }),
+        wP("■ 청년부 광고 및 소식", { bold: true, size: 24, color: "1E3A8A", spaceAfter: 100 }),
+        noticesXml
+      ].join("");
+
+      zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`);
+
+      zip.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`);
+
+      zip.file("word/_rels/document.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`);
+
+      zip.file("word/document.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    ${bodyXml}
+    <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>
+  </w:body>
+</w:document>`);
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      downloadBlob(blob, outName);
+      showToast(`${outName} 생성 완료!`, "success");
+    }
+
+    // 7-C. Export HWPX (Uploaded Template Patching OR Standard OWPML KS X 6101 Builder)
+    async function exportHWPX() {
+      const dateSlug = (state.x.date || "worship").replace(/-/g, "");
+      const outName = `예배주보_${dateSlug}.hwpx`;
+
+      if (state.y.templates.hwpx) {
+        try {
+          const tpl = state.y.templates.hwpx;
+          const zip = await JSZip.loadAsync(tpl.buffer.slice(0));
+          const fieldMap = getFieldValuesMap();
+          const grouped = {};
+          tpl.blocks.forEach((b) => {
+            if (!b.mappedField) return;
+            if (!grouped[b.path]) grouped[b.path] = [];
+            grouped[b.path].push(b);
+          });
+
+          for (const [path, blocks] of Object.entries(grouped)) {
+            const xmlText = await zip.file(path).async("string");
+            const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+            const paras = doc.getElementsByTagName("hp:p");
+            blocks.forEach((blk) => {
+              const p = paras[blk.index];
+              if (!p) return;
+              const tNodes = p.getElementsByTagName("hp:t");
+              const newVal = fieldMap[blk.mappedField] ?? "";
+              if (tNodes.length > 0) {
+                tNodes[0].textContent = newVal;
+                for (let j = 1; j < tNodes.length; j++) tNodes[j].textContent = "";
+              }
+            });
+            zip.file(path, new XMLSerializer().serializeToString(doc));
+          }
+
+          // Preserve uncompressed mimetype per OCF/HWPX spec
+          const mimeText = zip.file("mimetype") ? await zip.file("mimetype").async("string") : "application/hwp+zip";
+          zip.file("mimetype", mimeText, { compression: "STORE" });
+          const blob = await zip.generateAsync({ type: "blob" });
+          downloadBlob(blob, outName);
+          showToast(`업로드 양식 기반 ${outName} 생성 완료!`, "success");
+          return;
+        } catch (err) {
+          showToast(`양식 HWPX 생성 오류: ${err.message}`, "error");
+          return;
+        }
+      }
+
+      // Built-in minimal valid OWPML (.hwpx) package
+      const zip = new JSZip();
+      zip.file("mimetype", "application/hwp+zip", { compression: "STORE" });
+
+      zip.file("version.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<hv:HCFVersion xmlns:hv="http://www.hancom.co.kr/hwpml/2011/version" tagetApplication="WORDPROCESSOR" major="5" minor="1" micro="0" buildNumber="1" os="1" xmlVersion="1.4" application="Hancom Office Hangul" appVersion="11.0.0.0"/>`);
+
+      zip.file("META-INF/container.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ocf:container xmlns:ocf="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:hpf="http://www.hancom.co.kr/schema/2011/hpf">
+  <ocf:rootfiles>
+    <ocf:rootfile full-path="Contents/content.hpf" media-type="application/hwpml-package+xml"/>
+  </ocf:rootfiles>
+</ocf:container>`);
+
+      zip.file("Contents/content.hpf", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<opf:package xmlns:opf="http://www.idpf.org/2007/opf/" version="" unique-identifier="" id="">
+  <opf:metadata>
+    <opf:title>${escapeXml(state.x.church)} 주보</opf:title>
+    <opf:language>ko</opf:language>
+  </opf:metadata>
+  <opf:manifest>
+    <opf:item id="header" href="Contents/header.xml" media-type="application/xml"/>
+    <opf:item id="section0" href="Contents/section0.xml" media-type="application/xml"/>
+  </opf:manifest>
+  <opf:spine>
+    <opf:itemref idref="header" linear="yes"/>
+    <opf:itemref idref="section0" linear="yes"/>
+  </opf:spine>
+</opf:package>`);
+
+      zip.file("Contents/header.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<hh:head xmlns:hh="http://www.hancom.co.kr/hwpml/2011/head" xmlns:hc="http://www.hancom.co.kr/hwpml/2011/core" version="1.4" secCnt="1">
+  <hh:beginNum page="1" footnote="1" endnote="1" pic="1" tbl="1" equation="1"/>
+  <hh:refList>
+    <hh:fontfaces itemCnt="1">
+      <hh:fontface lang="HANGUL" fontCnt="1"><hh:font id="0" face="맑은 고딕" type="TTF"/></hh:fontface>
+    </hh:fontfaces>
+    <hh:charProperties itemCnt="2">
+      <hh:charPr id="0" height="1050" textColor="#1E293B" shadeColor="none"><hh:fontRef hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/></hh:charPr>
+      <hh:charPr id="1" height="1400" textColor="#1E3A8A" shadeColor="none"><hh:fontRef hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/><hh:bold/></hh:charPr>
+    </hh:charProperties>
+    <hh:paraProperties itemCnt="1">
+      <hh:paraPr id="0" tabPrIDRef="0" condense="0" fontLineHeight="0" snapToGrid="1">
+        <hh:align horizontal="JUSTIFY" vertical="BASELINE"/>
+        <hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="KEEP_WORD" widowOrphan="0" keepWithNext="0" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/>
+      </hh:paraPr>
+    </hh:paraProperties>
+  </hh:refList>
+</hh:head>`);
+
+      let pid = 1;
+      const hpP = (text, charPr = 0) => {
+        const lines = String(text || "").split("\n");
+        return lines.map((line) => `<hp:p id="${pid++}" paraPrIDRef="0" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${charPr}"><hp:t>${escapeXml(line)}</hp:t></hp:run></hp:p>`).join("");
+      };
+
+      const sectionParas = [
+        hpP(`${state.x.church} — 청년부 주일예배 주보`, 1),
+        hpP(formatKoreanDate(state.x.date), 0),
+        hpP("", 0),
+        hpP("■ 예배 순서 및 담당자", 1),
+        hpP(`• 대표기도: ${state.x.prayer}`, 0),
+        hpP(`• 성경봉독: ${state.x.scriptureRef}`, 0),
+        hpP(`• 설교제목: ${state.x.sermonTitle}`, 0),
+        hpP(`• 설교자: ${state.x.preacher}`, 0),
+        hpP("", 0),
+        hpP(`■ 오늘의 말씀 (${state.x.scriptureRef})`, 1),
+        ...state.x.scriptureVerses.map((v) => hpP(`${v.verse}. ${wrapKoreanByEojeol(v.text, 34)}`, 0)),
+        hpP("", 0),
+        hpP("■ 청년부 광고 및 소식", 1),
+        ...state.x.notices.map((n, i) => hpP(`${i + 1}. ${n.title} — ${n.body}`, 0))
+      ].join("\n");
+
+      zip.file("Contents/section0.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<hs:sec xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph" xmlns:hc="http://www.hancom.co.kr/hwpml/2011/core">
+  ${sectionParas}
+</hs:sec>`);
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      downloadBlob(blob, outName);
+      showToast(`${outName} (어절 줄넘김 KEEP_WORD 적용) 생성 완료!`, "success");
+    }
+
+    // 7-D. Export PDF via html2pdf.js
+    async function exportPDF() {
+      if (typeof html2pdf === "undefined") {
+        showToast("PDF 라이브러리가 아직 로드되지 않았습니다.", "error");
+        return;
+      }
+      const dateSlug = (state.x.date || "worship").replace(/-/g, "");
+      const outName = `예배주보_${dateSlug}.pdf`;
+
+      // Temporarily render bulletin target visibly if currently hidden
+      const wrap = document.getElementById("preview-bulletin-wrap");
+      const target = document.getElementById("bulletin-render-target");
+      const wasHidden = wrap.classList.contains("hidden");
+      if (wasHidden) wrap.classList.remove("hidden");
+
+      try {
+        showToast("PDF를 렌더링하는 중입니다...", "info");
+        await html2pdf()
+          .set({
+            margin: [10, 10, 10, 10],
+            filename: outName,
+            image: { type: "jpeg", quality: 0.96 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+          })
+          .from(target)
+          .save();
+        showToast(`${outName} 생성 완료!`, "success");
+      } catch (err) {
+        showToast(`PDF 생성 오류: ${err.message}`, "error");
+      } finally {
+        if (wasHidden) wrap.classList.add("hidden");
+      }
+    }
+
+    async function exportAllFormats() {
+      showToast("4종 파일(.pptx, .docx, .hwpx, .pdf)을 순차 생성합니다...", "info");
+      await exportPPTX();
+      await new Promise((r) => setTimeout(r, 350));
+      await exportDOCX();
+      await new Promise((r) => setTimeout(r, 350));
+      await exportHWPX();
+      await new Promise((r) => setTimeout(r, 350));
+      await exportPDF();
+    }
+
+    // =========================================================================
+    // 8. UI RENDERERS
+    // =========================================================================
+    function renderSongsList() {
+      const container = document.getElementById("songs-container");
+      container.innerHTML = state.x.songs.map((song, idx) => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2" data-song-id="${song.id}">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-violet-700 w-5">#${idx + 1}</span>
+            <input type="text" data-song-field="title" value="${escapeHtmlAttr(song.title)}" placeholder="찬양 제목" class="flex-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-violet-500" />
+            <button type="button" data-remove-song="${song.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="삭제">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <textarea rows="4" data-song-field="lyrics" placeholder="가사를 입력하세요 (빈 줄로 슬라이드 구분)" class="w-full text-xs leading-relaxed px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-violet-500 eojeol-text">${escapeHtml(song.lyrics)}</textarea>
+        </div>
+      `).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderNoticesList() {
+      const container = document.getElementById("notices-container");
+      container.innerHTML = state.x.notices.map((notice, idx) => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2" data-notice-id="${notice.id}">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-emerald-700 w-5">${idx + 1}.</span>
+            <input type="text" data-notice-field="title" value="${escapeHtmlAttr(notice.title)}" placeholder="광고 제목" class="flex-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-emerald-500" />
+            <button type="button" data-remove-notice="${notice.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="삭제">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <textarea rows="2" data-notice-field="body" placeholder="광고 상세 내용" class="w-full text-xs leading-relaxed px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-emerald-500 eojeol-text">${escapeHtml(notice.body)}</textarea>
+        </div>
+      `).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderUploadedTemplates() {
+      const wrap = document.getElementById("uploaded-templates-list");
+      const items = ["pptx", "docx", "hwpx"].filter((ext) => state.y.templates[ext]);
+      if (!items.length) {
+        wrap.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-1">현재 업로드된 양식 없음 (기본 내장 양식 사용 중)</div>`;
+        return;
+      }
+      wrap.innerHTML = items.map((ext) => {
+        const t = state.y.templates[ext];
+        const mappedCount = t.blocks.filter((b) => b.mappedField).length;
+        const active = state.y.activeMapperExt === ext;
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${active ? "border-indigo-400 bg-indigo-50/50" : "border-slate-200 bg-white"}">
+            <button type="button" data-select-tpl="${ext}" class="flex-1 text-left min-w-0">
+              <div class="text-xs font-bold text-slate-800 truncate">.${ext.toUpperCase()} · ${escapeHtml(t.name)}</div>
+              <div class="text-[11px] text-slate-500">감지 ${t.blocks.length}개 · 매핑 ${mappedCount}개</div>
+            </button>
+            <button type="button" data-remove-tpl="${ext}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="양식 해제">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMapperPanel() {
+      const panel = document.getElementById("mapper-panel");
+      const ext = state.y.activeMapperExt;
+      const tpl = ext ? state.y.templates[ext] : null;
+      if (!tpl) {
+        panel.classList.add("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
+      document.getElementById("mapper-filename").textContent = tpl.name;
+      const rows = document.getElementById("mapper-rows");
+      rows.innerHTML = tpl.blocks.map((blk, i) => `
+        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <div class="text-[10px] font-bold text-slate-400">${escapeHtml(blk.location)}</div>
+            <div class="text-xs text-slate-700 truncate">${escapeHtml(blk.originalText)}</div>
+          </div>
+          <select data-map-ext="${ext}" data-map-idx="${i}" class="text-xs px-2 py-1.5 rounded-lg border border-slate-200 bg-white sm:w-40 shrink-0">
+            ${FIELD_OPTIONS.map((opt) => `<option value="${opt.key}" ${blk.mappedField === opt.key ? "selected" : ""}>${opt.label}</option>`).join("")}
+          </select>
+        </div>
+      `).join("");
+    }
+
+    function updateFormulaSummary() {
+      const el = document.getElementById("active-formula-summary");
+      const activeTpls = ["pptx", "docx", "hwpx"].filter((ext) => state.y.templates[ext]).map((e) => "." + e);
+      if (activeTpls.length) {
+        el.textContent = `사용자 양식(${activeTpls.join(", ")}) + 기본 양식 결합으로 생성`;
+      } else {
+        el.textContent = `기본 양식(테마: ${THEMES[state.y.theme].name}, 어절 ${state.y.eojeolMaxChars}자) + 입력 데이터(x)`;
+      }
+    }
+
+    function renderSlidePreview() {
+      const slides = buildSlideDeck();
+      if (state.ui.currentSlideIdx >= slides.length) state.ui.currentSlideIdx = Math.max(0, slides.length - 1);
+      const slide = slides[state.ui.currentSlideIdx] || slides[0];
+      const theme = THEMES[state.y.theme] || THEMES.midnight;
+
+      document.getElementById("slide-badge").textContent = `${state.ui.currentSlideIdx + 1} / ${slides.length}`;
+      document.getElementById("slide-kind-label").textContent = slide ? slide.kind : "";
+
+      const stage = document.getElementById("slide-stage");
+      stage.style.backgroundColor = theme.cssBg;
+      stage.style.color = theme.cssFg;
+
+      const alignClass = state.y.align === "left" ? "text-left" : state.y.align === "right" ? "text-right" : "text-center";
+      const scaledFontPx = Math.max(13, Math.round(state.y.fontSize * 0.68));
+
+      stage.innerHTML = `
+        <div style="height:5px; width:100%; background:${theme.cssAccent}; position:absolute; top:0; left:0;"></div>
+        <div class="w-full h-full relative px-6 py-4">
+          <div class="font-bold tracking-tight ${alignClass}" style="color:${theme.cssAccent}; font-size:13px; width:${state.y.boxW}%; margin:0 auto;">
+            ${escapeHtml(slide.kicker)}
+          </div>
+          ${slide.isTitleSlide ? `
+            <div class="absolute inset-x-0 flex flex-col justify-center ${alignClass}" style="top:28%; width:${state.y.boxW}%; margin:0 auto;">
+              <div class="font-bold eojeol-text leading-snug" style="font-size:${scaledFontPx + 10}px;">${escapeHtml(slide.title)}</div>
+              <div class="mt-3 eojeol-text" style="color:${theme.cssSub}; font-size:${Math.max(13, scaledFontPx - 2)}px;">${escapeHtml(slide.body)}</div>
+            </div>
+          ` : `
+            <div class="absolute inset-x-0 flex items-center ${state.y.align === "center" ? "justify-center" : state.y.align === "right" ? "justify-end" : "justify-start"}" style="top:${state.y.boxY}%; bottom:10%; width:${state.y.boxW}%; margin:0 auto;">
+              <div class="w-full eojeol-text leading-relaxed ${alignClass}" style="font-size:${scaledFontPx}px;">${escapeHtml(slide.body)}</div>
+            </div>
+          `}
+        </div>
+      `;
+
+      // Thumbnails
+      const thumbs = document.getElementById("slide-thumbs");
+      thumbs.innerHTML = slides.map((s, idx) => `
+        <button type="button" data-slide-idx="${idx}" class="shrink-0 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition ${idx === state.ui.currentSlideIdx ? "border-indigo-600 bg-indigo-50 text-indigo-700 font-bold" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}">
+          ${idx + 1}. ${escapeHtml(s.kind)}
+        </button>
+      `).join("");
+    }
+
+    function renderBulletinPreview() {
+      const target = document.getElementById("bulletin-render-target");
+      const styleMap = {
+        classic: { accent: "#1e3a8a", bgSoft: "#eff6ff", border: "#bfdbfe" },
+        modern: { accent: "#4338ca", bgSoft: "#eef2ff", border: "#c7d2fe" },
+        warm: { accent: "#92400e", bgSoft: "#fffbeb", border: "#fde68a" }
+      };
+      const st = styleMap[state.y.bulletinStyle] || styleMap.classic;
+
+      target.innerHTML = `
+        <div style="border-bottom: 3px solid ${st.accent}; padding-bottom: 14px;" class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold tracking-widest uppercase" style="color:${st.accent};">SUNDAY YOUTH WORSHIP BULLETIN</div>
+            <h2 class="text-2xl font-bold text-slate-900 mt-0.5">${escapeHtml(state.x.church)}</h2>
+          </div>
+          <div class="text-sm font-semibold text-slate-600">${escapeHtml(formatKoreanDate(state.x.date))}</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="rounded-xl p-4" style="background:${st.bgSoft}; border:1px solid ${st.border};">
+            <h3 class="text-xs font-bold uppercase tracking-wider mb-2.5" style="color:${st.accent};">예배 순서 · 담당</h3>
+            <dl class="space-y-1.5 text-xs">
+              <div class="flex justify-between"><dt class="text-slate-500">경배와 찬양</dt><dd class="font-semibold text-slate-800">청년부 찬양팀</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-500">대표기도</dt><dd class="font-semibold text-slate-800">${escapeHtml(state.x.prayer)}</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-500">성경봉독</dt><dd class="font-semibold text-slate-800">${escapeHtml(state.x.scriptureRef)}</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-500">말씀선포</dt><dd class="font-semibold text-slate-800">${escapeHtml(state.x.preacher)}</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-500">광고 및 축도</dt><dd class="font-semibold text-slate-800">다함께</dd></div>
+            </dl>
+          </div>
+
+          <div class="rounded-xl p-4 border border-slate-200 flex flex-col justify-center">
+            <div class="text-xs font-bold uppercase tracking-wider" style="color:${st.accent};">오늘의 설교</div>
+            <div class="text-lg font-bold text-slate-900 mt-1 eojeol-text">${escapeHtml(state.x.sermonTitle)}</div>
+            <div class="text-xs text-slate-500 mt-2">${escapeHtml(state.x.scriptureRef)} · ${escapeHtml(state.x.preacher)}</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-sm font-bold flex items-center gap-1.5" style="color:${st.accent};">
+            <span>오늘의 말씀</span>
+            <span class="text-xs font-normal text-slate-500">(${escapeHtml(state.x.scriptureRef)})</span>
+          </h3>
+          <div class="space-y-1.5 text-xs leading-relaxed text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-100 eojeol-text">
+            ${state.x.scriptureVerses.map((v) => `<div><span class="font-bold mr-1" style="color:${st.accent};">${v.verse}</span>${escapeHtml(v.text)}</div>`).join("")}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-sm font-bold" style="color:${st.accent};">청년부 광고 및 소식</h3>
+          <ol class="space-y-2 text-xs text-slate-700">
+            ${state.x.notices.map((n, i) => `
+              <li class="p-3 rounded-xl border border-slate-200/80 bg-white">
+                <div class="font-bold text-slate-900">${i + 1}. ${escapeHtml(n.title)}</div>
+                <div class="text-slate-600 mt-0.5 leading-relaxed eojeol-text">${escapeHtml(n.body)}</div>
+              </li>
+            `).join("")}
+          </ol>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      updateFormulaSummary();
+      renderSlidePreview();
+      renderBulletinPreview();
+      saveStateToStorage();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function escapeHtmlAttr(str) {
+      return escapeHtml(str).replace(/"/g, "&quot;");
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const colors = {
+        success: "bg-emerald-700 text-white",
+        error: "bg-rose-700 text-white",
+        info: "bg-slate-800 text-white"
+      };
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl text-xs font-medium shadow-lg transition-opacity duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function saveStateToStorage() {
+      try {
+        const snapshot = {
+          x: state.x,
+          y: {
+            theme: state.y.theme,
+            align: state.y.align,
+            fontSize: state.y.fontSize,
+            boxY: state.y.boxY,
+            boxW: state.y.boxW,
+            eojeolMaxChars: state.y.eojeolMaxChars,
+            versesPerSlide: state.y.versesPerSlide,
+            bulletinStyle: state.y.bulletinStyle,
+            overrideUploadedAlign: state.y.overrideUploadedAlign
+          }
+        };
+        localStorage.setItem("youth_worship_studio_v1", JSON.stringify(snapshot));
+      } catch (_e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem("youth_worship_studio_v1");
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.x) Object.assign(state.x, parsed.x);
+        if (parsed.y) Object.assign(state.y, parsed.y);
+      } catch (_e) {
+        // Ignore
+      }
+    }
+
+    // =========================================================================
+    // 9. EVENT WIRING & INITIALIZATION
+    // =========================================================================
+    function syncInputsFromState() {
+      document.getElementById("inp-church").value = state.x.church;
+      document.getElementById("inp-date").value = state.x.date;
+      document.getElementById("inp-prayer").value = state.x.prayer;
+      document.getElementById("inp-preacher").value = state.x.preacher;
+      document.getElementById("inp-sermon-title").value = state.x.sermonTitle;
+      document.getElementById("inp-scripture-ref").value = state.x.scriptureRef;
+      document.getElementById("inp-bible-ver").value = state.x.bibleVersion;
+      document.getElementById("inp-scripture-text").value = state.x.scriptureVerses
+        .map((v) => `${v.verse}. ${v.text}`)
+        .join("\n");
+
+      document.getElementById("rng-font-size").value = state.y.fontSize;
+      document.getElementById("val-font-size").textContent = `${state.y.fontSize}pt`;
+      document.getElementById("rng-box-y").value = state.y.boxY;
+      document.getElementById("val-box-y").textContent = `${state.y.boxY}%`;
+      document.getElementById("rng-box-w").value = state.y.boxW;
+      document.getElementById("val-box-w").textContent = `${state.y.boxW}%`;
+      document.getElementById("rng-eojeol-chars").value = state.y.eojeolMaxChars;
+      document.getElementById("val-eojeol-chars").textContent = `${state.y.eojeolMaxChars}자`;
+      document.getElementById("sel-verses-per-slide").value = String(state.y.versesPerSlide);
+      document.getElementById("sel-bulletin-style").value = state.y.bulletinStyle;
+      document.getElementById("chk-override-align").checked = Boolean(state.y.overrideUploadedAlign);
+
+      renderSongsList();
+      renderNoticesList();
+      renderUploadedTemplates();
+      renderMapperPanel();
+      renderAll();
+    }
+
+    function setLeftTab(tab) {
+      state.ui.leftTab = tab;
+      document.getElementById("view-input").classList.toggle("hidden", tab !== "input");
+      document.getElementById("view-template").classList.toggle("hidden", tab !== "template");
+      document.querySelectorAll(".left-tab-btn").forEach((btn) => {
+        const active = btn.dataset.leftTab === tab;
+        btn.className = active
+          ? "left-tab-btn py-2 rounded-lg bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5 transition"
+          : "left-tab-btn py-2 rounded-lg text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition";
+      });
+    }
+
+    function setMobileTab(tab) {
+      state.ui.mobileTab = tab;
+      const left = document.getElementById("panel-left");
+      const right = document.getElementById("panel-right");
+      if (tab === "preview") {
+        left.classList.add("hidden", "lg:block");
+        right.classList.remove("hidden");
+      } else {
+        left.classList.remove("hidden");
+        right.classList.add("hidden", "lg:block");
+        setLeftTab(tab);
+      }
+      document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
+        const active = btn.dataset.mobileTab === tab;
+        btn.className = active
+          ? "mobile-tab-btn py-2.5 flex items-center justify-center gap-1.5 border-b-2 border-indigo-700 text-indigo-700"
+          : "mobile-tab-btn py-2.5 flex items-center justify-center gap-1.5 border-b-2 border-transparent text-slate-500";
+      });
+    }
+
+    function setPreviewMode(mode) {
+      state.ui.previewMode = mode;
+      document.getElementById("preview-ppt-wrap").classList.toggle("hidden", mode !== "ppt");
+      document.getElementById("preview-bulletin-wrap").classList.toggle("hidden", mode !== "bulletin");
+      document.querySelectorAll(".preview-mode-btn").forEach((btn) => {
+        const active = btn.dataset.previewMode === mode;
+        btn.className = active
+          ? "preview-mode-btn px-3 py-1.5 rounded-md bg-white text-indigo-700 shadow-sm transition"
+          : "preview-mode-btn px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition";
+      });
+    }
+
+    function initApp() {
+      loadStateFromStorage();
+      syncInputsFromState();
+      if (window.lucide) lucide.createIcons();
+
+      // Basic text inputs
+      const bindInput = (id, key) => {
+        document.getElementById(id).addEventListener("input", (e) => {
+          state.x[key] = e.target.value;
+          renderAll();
+        });
+      };
+      bindInput("inp-church", "church");
+      bindInput("inp-date", "date");
+      bindInput("inp-prayer", "prayer");
+      bindInput("inp-preacher", "preacher");
+      bindInput("inp-sermon-title", "sermonTitle");
+      bindInput("inp-scripture-ref", "scriptureRef");
+
+      document.getElementById("inp-bible-ver").addEventListener("change", (e) => {
+        state.x.bibleVersion = e.target.value;
+        saveStateToStorage();
+      });
+
+      document.getElementById("inp-scripture-text").addEventListener("input", (e) => {
+        state.x.scriptureVerses = parseScriptureTextarea(e.target.value);
+        renderAll();
+      });
+
+      // Bible Fetch & Quick Ref
+      document.getElementById("btn-fetch-bible").addEventListener("click", fetchScripture);
+      document.getElementById("inp-scripture-ref").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); fetchScripture(); }
+      });
+      document.querySelectorAll(".quick-ref-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("inp-scripture-ref").value = btn.dataset.quickRef;
+          fetchScripture();
+        });
+      });
+
+      // Custom Bible JSON upload
+      document.getElementById("inp-bible-json").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          state.customBibleJson = JSON.parse(text);
+          document.getElementById("inp-bible-ver").value = "CUSTOM";
+          state.x.bibleVersion = "CUSTOM";
+          showToast(`${file.name} 성경 JSON이 연결되었습니다. 이제 장·절로 조회하세요.`, "success");
+        } catch (_err) {
+          showToast("올바른 JSON 파일이 아닙니다.", "error");
+        }
+      });
+
+      // Songs add/edit/remove
+      document.getElementById("btn-add-song").addEventListener("click", () => {
+        state.x.songs.push({ id: "song-" + Date.now(), title: "", lyrics: "" });
+        renderSongsList();
+        renderAll();
+      });
+      document.getElementById("songs-container").addEventListener("input", (e) => {
+        const card = e.target.closest("[data-song-id]");
+        if (!card) return;
+        const song = state.x.songs.find((s) => s.id === card.dataset.songId);
+        if (song && e.target.dataset.songField) {
+          song[e.target.dataset.songField] = e.target.value;
+          renderAll();
+        }
+      });
+      document.getElementById("songs-container").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-remove-song]");
+        if (!btn) return;
+        state.x.songs = state.x.songs.filter((s) => s.id !== btn.dataset.removeSong);
+        renderSongsList();
+        renderAll();
+      });
+
+      // Notices add/edit/remove
+      document.getElementById("btn-add-notice").addEventListener("click", () => {
+        state.x.notices.push({ id: "notice-" + Date.now(), title: "", body: "" });
+        renderNoticesList();
+        renderAll();
+      });
+      document.getElementById("notices-container").addEventListener("input", (e) => {
+        const card = e.target.closest("[data-notice-id]");
+        if (!card) return;
+        const notice = state.x.notices.find((n) => n.id === card.dataset.noticeId);
+        if (notice && e.target.dataset.noticeField) {
+          notice[e.target.dataset.noticeField] = e.target.value;
+          renderAll();
+        }
+      });
+      document.getElementById("notices-container").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-remove-notice]");
+        if (!btn) return;
+        state.x.notices = state.x.notices.filter((n) => n.id !== btn.dataset.removeNotice);
+        renderNoticesList();
+        renderAll();
+      });
+
+      // Template Upload (Click + Drag & Drop)
+      const dropzone = document.getElementById("template-dropzone");
+      document.getElementById("inp-template-file").addEventListener("change", (e) => {
+        if (e.target.files[0]) handleTemplateUpload(e.target.files[0]);
+        e.target.value = "";
+      });
+      dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("border-indigo-500", "bg-indigo-50/40"); });
+      dropzone.addEventListener("dragleave", () => { dropzone.classList.remove("border-indigo-500", "bg-indigo-50/40"); });
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("border-indigo-500", "bg-indigo-50/40");
+        if (e.dataTransfer.files[0]) handleTemplateUpload(e.dataTransfer.files[0]);
+      });
+
+      document.getElementById("uploaded-templates-list").addEventListener("click", (e) => {
+        const selBtn = e.target.closest("[data-select-tpl]");
+        if (selBtn) {
+          state.y.activeMapperExt = selBtn.dataset.selectTpl;
+          renderUploadedTemplates();
+          renderMapperPanel();
+          return;
+        }
+        const remBtn = e.target.closest("[data-remove-tpl]");
+        if (remBtn) {
+          const ext = remBtn.dataset.removeTpl;
+          state.y.templates[ext] = null;
+          if (state.y.activeMapperExt === ext) state.y.activeMapperExt = null;
+          renderUploadedTemplates();
+          renderMapperPanel();
+          updateFormulaSummary();
+          showToast(`.${ext.toUpperCase()} 양식이 해제되었습니다.`, "info");
+        }
+      });
+
+      document.getElementById("mapper-rows").addEventListener("change", (e) => {
+        const ext = e.target.dataset.mapExt;
+        const idx = Number(e.target.dataset.mapIdx);
+        if (ext && state.y.templates[ext] && state.y.templates[ext].blocks[idx]) {
+          state.y.templates[ext].blocks[idx].mappedField = e.target.value;
+          renderUploadedTemplates();
+        }
+      });
+
+      document.getElementById("btn-save-mapping").addEventListener("click", () => {
+        showToast("현재 문서의 텍스트 매핑이 적용되었습니다. 이제 산출물을 생성해 보세요!", "success");
+      });
+
+      // Layout sliders & controls (y)
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.y.theme = btn.dataset.theme;
+          document.querySelectorAll(".theme-btn").forEach((b) => {
+            b.classList.toggle("border-2", b.dataset.theme === state.y.theme);
+            b.classList.toggle("border-indigo-600", b.dataset.theme === state.y.theme);
+          });
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll(".align-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.y.align = btn.dataset.align;
+          document.querySelectorAll(".align-btn").forEach((b) => {
+            const active = b.dataset.align === state.y.align;
+            b.className = active
+              ? "align-btn py-1.5 rounded-md text-xs font-semibold bg-white text-indigo-700 shadow-sm"
+              : "align-btn py-1.5 rounded-md text-xs font-medium text-slate-600";
+          });
+          renderAll();
+        });
+      });
+
+      const bindRange = (id, key, valId, suffix) => {
+        document.getElementById(id).addEventListener("input", (e) => {
+          state.y[key] = Number(e.target.value);
+          document.getElementById(valId).textContent = `${state.y[key]}${suffix}`;
+          renderAll();
+        });
+      };
+      bindRange("rng-font-size", "fontSize", "val-font-size", "pt");
+      bindRange("rng-box-y", "boxY", "val-box-y", "%");
+      bindRange("rng-box-w", "boxW", "val-box-w", "%");
+      bindRange("rng-eojeol-chars", "eojeolMaxChars", "val-eojeol-chars", "자");
+
+      document.getElementById("sel-verses-per-slide").addEventListener("change", (e) => {
+        state.y.versesPerSlide = Number(e.target.value);
+        renderAll();
+      });
+      document.getElementById("sel-bulletin-style").addEventListener("change", (e) => {
+        state.y.bulletinStyle = e.target.value;
+        renderAll();
+      });
+      document.getElementById("chk-override-align").addEventListener("change", (e) => {
+        state.y.overrideUploadedAlign = e.target.checked;
+        saveStateToStorage();
+      });
+
+      // Navigation tabs
+      document.querySelectorAll(".left-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setLeftTab(btn.dataset.leftTab));
+      });
+      document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setMobileTab(btn.dataset.mobileTab));
+      });
+      document.querySelectorAll(".preview-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setPreviewMode(btn.dataset.previewMode));
+      });
+
+      // Slide navigation
+      document.getElementById("btn-prev-slide").addEventListener("click", () => {
+        if (state.ui.currentSlideIdx > 0) { state.ui.currentSlideIdx--; renderSlidePreview(); }
+      });
+      document.getElementById("btn-next-slide").addEventListener("click", () => {
+        const max = buildSlideDeck().length - 1;
+        if (state.ui.currentSlideIdx < max) { state.ui.currentSlideIdx++; renderSlidePreview(); }
+      });
+      document.getElementById("slide-thumbs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-slide-idx]");
+        if (!btn) return;
+        state.ui.currentSlideIdx = Number(btn.dataset.slideIdx);
+        renderSlidePreview();
+      });
+
+      // Export buttons
+      document.getElementById("btn-dl-pptx").addEventListener("click", exportPPTX);
+      document.getElementById("btn-dl-docx").addEventListener("click", exportDOCX);
+      document.getElementById("btn-dl-hwpx").addEventListener("click", exportHWPX);
+      document.getElementById("btn-dl-pdf").addEventListener("click", exportPDF);
+      document.getElementById("btn-export-all-top").addEventListener("click", exportAllFormats);
+
+      // Sample reset & Deploy modal
+      document.getElementById("btn-sample-load").addEventListener("click", () => {
+        state.x.church = "새생명교회 청년부";
+        state.x.prayer = "이소망 청년";
+        state.x.preacher = "정믿음 목사";
+        state.x.sermonTitle = "여호와는 나의 목자시니";
+        state.x.scriptureRef = "시편 23:1-6";
+        state.x.scriptureVerses = Object.entries(BUILTIN_BIBLE["19:23"]).map(([v, t]) => ({ verse: Number(v), text: t }));
+        syncInputsFromState();
+        showToast("시편 23편 예배 예시 데이터를 불러왔습니다.", "success");
+      });
+
+      const modal = document.getElementById("modal-deploy");
+      document.getElementById("btn-deploy-help").addEventListener("click", () => modal.classList.remove("hidden"));
+      document.getElementById("btn-close-deploy").addEventListener("click", () => modal.classList.add("hidden"));
+      document.getElementById("btn-close-deploy-ok").addEventListener("click", () => modal.classList.add("hidden"));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
