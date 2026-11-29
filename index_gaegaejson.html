@@ -179,7 +179,7 @@
               <select id="inp-bible-ver" class="w-full text-sm px-2 py-2 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
                 <option value="KRV">개역한글 (API)</option>
                 <option value="RNKSV">새번역 (API)</option>
-                <option value="CUSTOM">업로드 JSON</option>
+                <option value="CUSTOM">개역개정 (bible.json)</option>
               </select>
             </div>
             <div class="col-span-12 sm:col-span-3 flex items-end">
@@ -723,36 +723,134 @@
       return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
     }
 
+    function extractVerseText(val) {
+      if (typeof val === "string") return stripHtml(val);
+      if (val && typeof val === "object") {
+        return stripHtml(val.text || val.content || val.body || val.sentence || val.verse_text || "");
+      }
+      return "";
+    }
+
     function lookupCustomBible(parsed) {
-      const db = state.customBibleJson;
+      let db = state.customBibleJson;
       if (!db) return null;
+      if (db && typeof db === "object" && !Array.isArray(db)) {
+        if (db.bible) db = db.bible;
+        else if (db.data) db = db.data;
+        else if (db.books) db = db.books;
+        else if (db.verses) db = db.verses;
+      }
+
       const verses = [];
-      // Format A: Array of {book, chapter, verse, text}
+      const bookNames = [parsed.book.name, ...parsed.book.abbr];
+      const matchBook = (val) => {
+        if (val === undefined || val === null) return false;
+        if (Number(val) === parsed.book.id) return true;
+        const str = String(val).trim();
+        return bookNames.includes(str) || str === String(parsed.book.id);
+      };
+
+      // Format A: Array of verse objects OR Array of book objects with chapters
       if (Array.isArray(db)) {
+        // Check if book-grouped array: [{ name/book, chapters: [...] }]
+        const bookObj = db.find((item) => item && typeof item === "object" && Array.isArray(item.chapters) && (matchBook(item.id) || matchBook(item.book) || matchBook(item.name) || matchBook(item.title) || matchBook(item.abbr)));
+        if (bookObj) {
+          const chapData = bookObj.chapters[parsed.chapter - 1];
+          if (Array.isArray(chapData)) {
+            for (let v = parsed.startVerse; v <= Math.min(parsed.endVerse, chapData.length); v++) {
+              const txt = extractVerseText(chapData[v - 1]);
+              if (txt) verses.push({ verse: v, text: txt });
+            }
+          } else if (chapData && typeof chapData === "object") {
+            for (let v = parsed.startVerse; v <= Math.min(parsed.endVerse, 176); v++) {
+              const txt = extractVerseText(chapData[String(v)]);
+              if (txt) verses.push({ verse: v, text: txt });
+            }
+          }
+          if (verses.length) return verses;
+        }
+
+        // Flat array of verse rows: [{ book/b, chapter/c, verse/v, text/content }]
         for (const row of db) {
-          const bMatch = row.book === parsed.book.id || row.book === parsed.book.name || parsed.book.abbr.includes(row.book);
-          if (bMatch && Number(row.chapter) === parsed.chapter && Number(row.verse) >= parsed.startVerse && Number(row.verse) <= parsed.endVerse) {
-            verses.push({ verse: Number(row.verse), text: stripHtml(row.text) });
+          if (!row || typeof row !== "object") continue;
+          const bVal = row.book ?? row.book_id ?? row.bookName ?? row.b;
+          const cVal = Number(row.chapter ?? row.c);
+          const vVal = Number(row.verse ?? row.v);
+          if (matchBook(bVal) && cVal === parsed.chapter && vVal >= parsed.startVerse && vVal <= parsed.endVerse) {
+            const txt = extractVerseText(row);
+            if (txt) verses.push({ verse: vVal, text: txt });
           }
         }
         if (verses.length) return verses.sort((a, b) => a.verse - b.verse);
       }
-      // Format B: Flat key map {"창1:1": "...", "요3:16": "..."}
-      if (typeof db === "object") {
-        const prefixes = [parsed.book.name, ...parsed.book.abbr];
+
+      if (db && typeof db === "object" && !Array.isArray(db)) {
+        // Format B: Flat key map {"창1:1": "...", "요 3:16": "...", "43:3:16": "..."}
+        const prefixes = [parsed.book.name, ...parsed.book.abbr, String(parsed.book.id)];
         for (let v = parsed.startVerse; v <= Math.min(parsed.endVerse, 176); v++) {
           let found = null;
           for (const p of prefixes) {
-            const k1 = `${p}${parsed.chapter}:${v}`;
-            const k2 = `${p} ${parsed.chapter}:${v}`;
-            if (db[k1]) { found = db[k1]; break; }
-            if (db[k2]) { found = db[k2]; break; }
+            const keys = [
+              `${p}${parsed.chapter}:${v}`,
+              `${p} ${parsed.chapter}:${v}`,
+              `${p}:${parsed.chapter}:${v}`,
+              `${p}_${parsed.chapter}_${v}`
+            ];
+            for (const k of keys) {
+              if (db[k] !== undefined) { found = db[k]; break; }
+            }
+            if (found !== null) break;
           }
-          if (found) verses.push({ verse: v, text: stripHtml(found) });
+          if (found !== null) {
+            const txt = extractVerseText(found);
+            if (txt) verses.push({ verse: v, text: txt });
+          }
         }
         if (verses.length) return verses;
+
+        // Format C: Nested object { "창세기" | "창" | "1": { "1": { "1": "..." } | [...] } }
+        const bookKey = prefixes.find((p) => db[p] && typeof db[p] === "object");
+        if (bookKey) {
+          const bookNode = db[bookKey];
+          const chapNode = Array.isArray(bookNode) ? bookNode[parsed.chapter - 1] : (bookNode[String(parsed.chapter)] || bookNode[`${parsed.chapter}장`]);
+          if (Array.isArray(chapNode)) {
+            for (let v = parsed.startVerse; v <= Math.min(parsed.endVerse, chapNode.length); v++) {
+              const txt = extractVerseText(chapNode[v - 1]);
+              if (txt) verses.push({ verse: v, text: txt });
+            }
+          } else if (chapNode && typeof chapNode === "object") {
+            for (let v = parsed.startVerse; v <= Math.min(parsed.endVerse, 176); v++) {
+              const raw = chapNode[String(v)] ?? chapNode[`${v}절`];
+              const txt = extractVerseText(raw);
+              if (txt) verses.push({ verse: v, text: txt });
+            }
+          }
+          if (verses.length) return verses;
+        }
       }
       return null;
+    }
+
+    async function autoLoadBibleJson() {
+      if (!/^https?:$/i.test(window.location.protocol)) return;
+      try {
+        const resp = await fetch("./bible.json");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (!data || typeof data !== "object") return;
+        state.customBibleJson = data;
+        state.x.bibleVersion = "CUSTOM";
+        const sel = document.getElementById("inp-bible-ver");
+        if (sel) sel.value = "CUSTOM";
+        const badge = document.getElementById("bible-status-badge");
+        if (badge) {
+          badge.textContent = "bible.json 자동 연결됨";
+          badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium";
+        }
+        showToast("같은 폴더의 bible.json이 자동으로 연결되었습니다.", "success");
+      } catch (_err) {
+        // Silently ignore when bible.json is not present next to index.html
+      }
     }
 
     async function fetchScripture() {
@@ -774,7 +872,7 @@
       if (ver === "CUSTOM") {
         const customRes = lookupCustomBible(parsed);
         if (customRes && customRes.length) {
-          applyVerses(parsed, customRes, "업로드 JSON 불러옴", "emerald");
+          applyVerses(parsed, customRes, "bible.json 조회 완료", "emerald");
           return;
         }
         showToast("업로드된 JSON에서 해당 구절을 찾지 못했습니다. JSON 파일을 먼저 연결해 주세요.", "error");
@@ -1858,6 +1956,7 @@
       loadStateFromStorage();
       syncInputsFromState();
       if (window.lucide) lucide.createIcons();
+      autoLoadBibleJson();
 
       // Basic text inputs
       const bindInput = (id, key) => {
