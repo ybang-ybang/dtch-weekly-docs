@@ -281,7 +281,7 @@
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-notice-leader">교회 소식 담당자</label>
-              <input id="inp-notice-leader" type="text" placeholder="예: 장온유 회장" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
+              <input id="inp-notice-leader" type="text" placeholder="예: 장온달 회장" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-bulletin-loc">주보 예배장소 · 시간</label>
@@ -289,7 +289,7 @@
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-committee-prayers">이달의 대표기도 위원 <span class="text-slate-400 font-normal">(쉼표로 구분: 날짜 이름)</span></label>
-              <input id="inp-committee-prayers" type="text" placeholder="예: 12/6 장온유, 12/13 최진솔, 12/20 이드보라, 12/27 배영헌" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
+              <input id="inp-committee-prayers" type="text" placeholder="예: 12/6 장온달, 12/13 최수달, 12/20 이다정, 12/27 배코비" class="w-full text-sm px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-medium text-slate-600 mb-1" for="inp-group-questions">그룹 나눔 질문 <span class="text-slate-400 font-normal">(줄바꿈으로 항목 구분)</span></label>
@@ -736,8 +736,8 @@
         church: "동탄교회 청년부",
         location: "동탄교회 소예배실",
         date: "2026-12-13",
-        prayer: "최진솔 청년",
-        preacher: "김미선 전도사님",
+        prayer: "최수달 청년",
+        preacher: "김도사 전도사님",
         sermonTitle: "내 이름을 기억하시는 하나님",
         scriptureRef: "이사야 49:7-13",
         bibleVersion: "KRV",
@@ -779,8 +779,8 @@
         slogan: "구호 준비 (야!)\n예수를 담고\n예수를 닮고\n예담 예닮 청년부 화이팅!",
         bulletinSeason: "대림절 셋째 주일",
         bulletinLocation: "동탄감리교회 1층 소예배실 1:30",
-        noticeLeader: "장온유 회장",
-        committeePrayers: "12/6 장온유, 12/13 최진솔, 12/20 이드보라, 12/27 배영헌",
+        noticeLeader: "장온달 회장",
+        committeePrayers: "12/6 장온달, 12/13 최수달, 12/20 이다정, 12/27 배코비",
         groupQuestions: "1. 한주나 오늘 받은 은혜를 나누어 보세요\n2. 열심히 했는데 결과가 없어서 허탈했던 경험이 있다면?\n3. 나를 가장 잘 알아주고 이름을 기억해 주는 사람은 누구인가요?\n4. 지금 내가 헛수고 같다고 느끼는 영역(직장, 진로, 관계, 신앙생활 등)은 무엇인가요?\n5. 하나님은 자기 백성을 불쌍히 여기시고 위로하길 원하시는 분입니다 이것을 믿는다면 오늘 인내하며 기다려야 할 문제는 무엇인가요?"
       },
       y: {
@@ -2381,7 +2381,7 @@
           const monthNum = parseInt(mm, 10) || 12;
           const dotDate = `${yyyy}.${mm}.${dd}`;
           const shortDate = `${yy}.${mm}.${dd}`;
-          const preacherShort = (state.x.preacher || "김미선 전도사").replace(/님\s*$/, "").trim();
+          const preacherShort = (state.x.preacher || "김도사 전도사").replace(/님\s*$/, "").trim();
           const parsedRef = parseScriptureRef(state.x.scriptureRef || "");
           const prettyRefTilde = parsedRef
             ? `${parsedRef.book.name} ${parsedRef.chapter}장 ${parsedRef.startVerse}${parsedRef.endVerse > parsedRef.startVerse && parsedRef.endVerse < 999 ? "~" + parsedRef.endVerse : ""}절`
