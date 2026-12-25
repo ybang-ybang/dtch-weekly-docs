@@ -325,6 +325,48 @@
                 </div>
               </div>
 
+              <!-- 기본 표지 이미지 설정 & GitHub 레포 덮어쓰기 -->
+              <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200/80 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label class="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-indigo-950">
+                    <input id="chk-set-default-cover" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                    <span>업로드 시 기본 이미지로 설정 (GitHub 레포 저장·덮어쓰기)</span>
+                  </label>
+                  <div class="flex items-center gap-1.5">
+                    <button id="btn-save-default-cover" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">현재 이미지 기본 저장</button>
+                    <button id="btn-toggle-gh-cover-cfg" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-800 font-medium transition">GitHub 설정</button>
+                  </div>
+                </div>
+                <div id="gh-cover-status" class="text-[11px] text-indigo-700">기본 표지 이미지 미설정 (GitHub 레포 연결 시 매주 자동 불러오기)</div>
+                <div id="gh-cover-cfg-panel" class="hidden pt-2 border-t border-indigo-200/70 space-y-2">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label class="block text-[10px] font-medium text-slate-600 mb-0.5" for="inp-gh-repo">GitHub 저장소 (owner/repo)</label>
+                      <input id="inp-gh-repo" type="text" placeholder="예: myid/worship-studio" class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-medium text-slate-600 mb-0.5" for="inp-gh-branch">브랜치</label>
+                      <input id="inp-gh-branch" type="text" value="main" placeholder="main" class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-medium text-slate-600 mb-0.5" for="inp-gh-path">레포 내 이미지 경로</label>
+                      <input id="inp-gh-path" type="text" value="assets/default-bulletin-cover.png" placeholder="assets/default-bulletin-cover.png" class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                    <div class="sm:col-span-2">
+                      <label class="block text-[10px] font-medium text-slate-600 mb-0.5" for="inp-gh-token">GitHub Personal Access Token (Contents: Read &amp; Write 권한)</label>
+                      <input id="inp-gh-token" type="password" autocomplete="off" placeholder="github_pat_... 또는 ghp_..." class="w-full text-xs px-2 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                    </div>
+                    <div class="flex items-center justify-end gap-1.5">
+                      <button id="btn-save-gh-cfg" type="button" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold transition">설정 저장</button>
+                      <button id="btn-dl-default-cover-png" type="button" class="text-[11px] px-2 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition" title="수동 업로드용 PNG 다운로드">PNG 받기</button>
+                    </div>
+                  </div>
+                  <p class="text-[10px] text-slate-500 leading-relaxed">토큰은 이 브라우저의 로컬 저장소에만 보관되며, 기본 이미지 저장 시 지정한 경로의 기존 파일 SHA를 조회해 그대로 덮어씁니다.</p>
+                </div>
+              </div>
+
               <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
                 <img id="img-bulletin-cover-thumb" alt="표지 미리보기" class="w-12 h-14 object-cover rounded-lg border border-slate-200 bg-white shrink-0" />
                 <div class="flex-1 min-w-0 space-y-1.5">
@@ -4958,6 +5000,201 @@
       return DONGTAN_ASSETS.crossBg;
     }
 
+    // =========================================================================
+    // Default Bulletin Cover Persistence (localStorage + GitHub Repo Overwrite)
+    // =========================================================================
+    const GH_COVER_CFG_KEY = "worship_studio_gh_cover_cfg_v1";
+    const DEFAULT_COVER_DATA_KEY = "worship_studio_default_cover_v1";
+
+    function loadGhCoverConfig() {
+      let cfg = { repo: "", branch: "main", path: "assets/default-bulletin-cover.png", token: "" };
+      try {
+        const raw = localStorage.getItem(GH_COVER_CFG_KEY);
+        if (raw) cfg = { ...cfg, ...JSON.parse(raw) };
+      } catch (_) {}
+      // Auto-detect owner/repo when hosted on GitHub Pages (<owner>.github.io/<repo>)
+      if (!cfg.repo && typeof window !== "undefined" && window.location && /\.github\.io$/i.test(window.location.hostname)) {
+        const owner = window.location.hostname.replace(/\.github\.io$/i, "");
+        const seg = (window.location.pathname || "/").split("/").filter(Boolean)[0] || `${owner}.github.io`;
+        cfg.repo = `${owner}/${seg}`;
+      }
+      return cfg;
+    }
+
+    function saveGhCoverConfigFromInputs() {
+      const cfg = {
+        repo: (document.getElementById("inp-gh-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, ""),
+        branch: (document.getElementById("inp-gh-branch")?.value || "main").trim() || "main",
+        path: (document.getElementById("inp-gh-path")?.value || "assets/default-bulletin-cover.png").trim().replace(/^\/+/, "") || "assets/default-bulletin-cover.png",
+        token: (document.getElementById("inp-gh-token")?.value || "").trim()
+      };
+      try {
+        localStorage.setItem(GH_COVER_CFG_KEY, JSON.stringify(cfg));
+      } catch (_) {}
+      return cfg;
+    }
+
+    function normalizeCoverToPngDataUrl(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = 895; c.height = 1120;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, 895, 1120);
+          const sc = Math.min(895 / (img.width || 1), 1120 / (img.height || 1));
+          const dw = Math.round(img.width * sc), dh = Math.round(img.height * sc);
+          ctx.drawImage(img, Math.round((895 - dw) / 2), Math.round((1120 - dh) / 2), dw, dh);
+          resolve(c.toDataURL("image/png"));
+        };
+        img.onerror = () => reject(new Error("이미지 변환에 실패했습니다."));
+        img.src = dataUrl;
+      });
+    }
+
+    async function saveDefaultCoverToGitHub(rawDataUrl) {
+      const statusEl = document.getElementById("gh-cover-status");
+      if (!rawDataUrl) {
+        showToast("먼저 교체할 이미지를 업로드하거나 선택해 주세요.", "error");
+        return;
+      }
+      let pngDataUrl;
+      try {
+        pngDataUrl = await normalizeCoverToPngDataUrl(rawDataUrl);
+      } catch (err) {
+        showToast(err.message, "error");
+        return;
+      }
+
+      // 1. Always persist locally first so reloads remember it immediately
+      state.x.bulletinCustomCoverDataUrl = pngDataUrl;
+      state.x.bulletinCoverChoice = "custom";
+      const selEl = document.getElementById("sel-bulletin-cover");
+      if (selEl) selEl.value = "custom";
+      try {
+        localStorage.setItem(DEFAULT_COVER_DATA_KEY, pngDataUrl);
+      } catch (_) {}
+      updateBulletinCoverThumb();
+      renderBulletinPreview();
+
+      // 2. Push & overwrite in GitHub repo if owner/repo + PAT are configured
+      const cfg = saveGhCoverConfigFromInputs();
+      if (!cfg.repo || !cfg.repo.includes("/") || !cfg.token) {
+        const panel = document.getElementById("gh-cover-cfg-panel");
+        if (panel) panel.classList.remove("hidden");
+        if (statusEl) statusEl.textContent = "브라우저에 기본 이미지 저장됨 · GitHub 레포 저장소/토큰을 입력하면 레포에 덮어쓰기 됩니다.";
+        showToast("이 브라우저에 기본 이미지로 저장했습니다. GitHub 레포에 덮어쓰려면 저장소와 토큰을 입력해 주세요.", "info");
+        return;
+      }
+
+      const [owner, repo] = cfg.repo.split("/");
+      const encodedPath = cfg.path.split("/").map(encodeURIComponent).join("/");
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
+      const headers = {
+        "Authorization": `Bearer ${cfg.token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      if (statusEl) statusEl.textContent = `GitHub 레포(${cfg.repo}/${cfg.path})에 덮어쓰기 저장 중...`;
+      try {
+        // Fetch existing file SHA so PUT overwrites the exact existing file
+        let existingSha = null;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          if (existing && existing.sha) existingSha = existing.sha;
+        } else if (getRes.status !== 404) {
+          const errBody = await getRes.json().catch(() => ({}));
+          throw new Error(errBody.message || `조회 실패 (HTTP ${getRes.status})`);
+        }
+
+        const b64Content = (pngDataUrl.split(",")[1]) || "";
+        const payload = {
+          message: existingSha ? "chore: update default bulletin cover image" : "chore: add default bulletin cover image",
+          content: b64Content,
+          branch: cfg.branch
+        };
+        if (existingSha) payload.sha = existingSha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(payload)
+        });
+        if (!putRes.ok) {
+          const errBody = await putRes.json().catch(() => ({}));
+          throw new Error(errBody.message || `저장 실패 (HTTP ${putRes.status})`);
+        }
+
+        const nowLabel = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+        if (statusEl) {
+          statusEl.textContent = `GitHub 레포 저장 완료 (${cfg.repo}/${cfg.path} · ${existingSha ? "기존 파일 덮어쓰기" : "신규 생성"} · ${nowLabel})`;
+        }
+        showToast(`GitHub 레포(${cfg.path})에 기본 표지 이미지를 ${existingSha ? "덮어쓰기" : "저장"} 완료했습니다!`, "success");
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `브라우저 저장 완료 · GitHub 저장 실패: ${err.message}`;
+        showToast(`GitHub 저장 오류: ${err.message}`, "error");
+      }
+    }
+
+    async function loadDefaultCoverOnInit() {
+      const cfg = loadGhCoverConfig();
+      const inpRepo = document.getElementById("inp-gh-repo");
+      const inpBranch = document.getElementById("inp-gh-branch");
+      const inpPath = document.getElementById("inp-gh-path");
+      const inpToken = document.getElementById("inp-gh-token");
+      const statusEl = document.getElementById("gh-cover-status");
+      if (inpRepo) inpRepo.value = cfg.repo || "";
+      if (inpBranch) inpBranch.value = cfg.branch || "main";
+      if (inpPath) inpPath.value = cfg.path || "assets/default-bulletin-cover.png";
+      if (inpToken) inpToken.value = cfg.token || "";
+
+      const applyDefaultDataUrl = (dataUrl, sourceLabel) => {
+        state.x.bulletinCustomCoverDataUrl = dataUrl;
+        state.x.bulletinCoverChoice = "custom";
+        const selEl = document.getElementById("sel-bulletin-cover");
+        if (selEl) selEl.value = "custom";
+        updateBulletinCoverThumb();
+        renderBulletinPreview();
+        if (statusEl) statusEl.textContent = sourceLabel;
+      };
+
+      // 1. Instant apply from localStorage if available
+      try {
+        const localSaved = localStorage.getItem(DEFAULT_COVER_DATA_KEY);
+        if (localSaved && localSaved.startsWith("data:image/")) {
+          applyDefaultDataUrl(localSaved, `저장된 기본 이미지 적용 중 (${cfg.repo ? cfg.repo + "/" + cfg.path : "브라우저 저장소"})`);
+        }
+      } catch (_) {}
+
+      // 2. Refresh from GitHub raw URL if repo is configured (always gets latest overwritten file!)
+      if (cfg.repo && cfg.repo.includes("/")) {
+        const [owner, repo] = cfg.repo.split("/");
+        const encodedPath = cfg.path.split("/").map(encodeURIComponent).join("/");
+        const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(cfg.branch)}/${encodedPath}?t=${Date.now()}`;
+        try {
+          const res = await fetch(rawUrl, { cache: "no-store" });
+          if (res.ok) {
+            const blob = await res.blob();
+            if (blob && blob.type && blob.type.startsWith("image/")) {
+              const dataUrl = await new Promise((resolve) => {
+                const fr = new FileReader();
+                fr.onload = () => resolve(fr.result);
+                fr.onerror = () => resolve(null);
+                fr.readAsDataURL(blob);
+              });
+              if (dataUrl) {
+                try { localStorage.setItem(DEFAULT_COVER_DATA_KEY, dataUrl); } catch (_) {}
+                applyDefaultDataUrl(dataUrl, `GitHub 레포 기본 이미지 자동 적용됨 (${cfg.repo}/${cfg.path})`);
+              }
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
     function updateBulletinCoverThumb() {
       const thumb = document.getElementById("img-bulletin-cover-thumb");
       if (thumb) thumb.src = getBulletinCoverPreviewSrc();
@@ -5307,16 +5544,54 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           state.x.bulletinCustomCoverDataUrl = reader.result;
           state.x.bulletinCoverChoice = "custom";
           document.getElementById("sel-bulletin-cover").value = "custom";
           updateBulletinCoverThumb();
           renderBulletinPreview();
-          showToast(`주보 표지 이미지를 '${file.name}'(으)로 교체했습니다.`, "success");
+          const setAsDefault = document.getElementById("chk-set-default-cover")?.checked;
+          if (setAsDefault) {
+            await saveDefaultCoverToGitHub(reader.result);
+          } else {
+            showToast(`주보 표지 이미지를 '${file.name}'(으)로 교체했습니다.`, "success");
+          }
         };
         reader.readAsDataURL(file);
         e.target.value = "";
+      });
+
+      document.getElementById("btn-toggle-gh-cover-cfg").addEventListener("click", () => {
+        const panel = document.getElementById("gh-cover-cfg-panel");
+        if (panel) panel.classList.toggle("hidden");
+      });
+      document.getElementById("btn-save-gh-cfg").addEventListener("click", () => {
+        const cfg = saveGhCoverConfigFromInputs();
+        showToast(cfg.repo ? `GitHub 설정 저장 완료 (${cfg.repo}/${cfg.path})` : "GitHub 설정이 저장되었습니다.", "success");
+      });
+      document.getElementById("btn-save-default-cover").addEventListener("click", async () => {
+        const curUrl = state.x.bulletinCustomCoverDataUrl || (typeof getBulletinCoverDataUrl === "function" ? getBulletinCoverDataUrl() : "");
+        await saveDefaultCoverToGitHub(curUrl);
+      });
+      document.getElementById("btn-dl-default-cover-png").addEventListener("click", async () => {
+        const curUrl = state.x.bulletinCustomCoverDataUrl || (typeof getBulletinCoverDataUrl === "function" ? getBulletinCoverDataUrl() : "");
+        if (!curUrl) {
+          showToast("저장할 표지 이미지가 없습니다.", "error");
+          return;
+        }
+        try {
+          const pngUrl = await normalizeCoverToPngDataUrl(curUrl);
+          const b64 = (pngUrl.split(",")[1]) || "";
+          const bin = atob(b64);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          const cfg = loadGhCoverConfig();
+          const fname = (cfg.path || "default-bulletin-cover.png").split("/").pop() || "default-bulletin-cover.png";
+          downloadBlob(new Blob([arr], { type: "image/png" }), fname);
+          showToast(`${fname} 다운로드 완료! 레포의 '${cfg.path}' 경로에 그대로 덮어쓰기 하세요.`, "success");
+        } catch (err) {
+          showToast(`PNG 변환 오류: ${err.message}`, "error");
+        }
       });
 
       // Closing songs add/edit/remove
@@ -5745,7 +6020,10 @@
       modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
     }
 
-    window.addEventListener("DOMContentLoaded", initApp);
+    window.addEventListener("DOMContentLoaded", () => {
+      initApp();
+      loadDefaultCoverOnInit();
+    });
   </script>
 </body>
 </html>
